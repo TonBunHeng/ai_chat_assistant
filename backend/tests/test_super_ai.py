@@ -578,3 +578,14 @@ def test_chat_suggestions_api_endpoint():
     assert len(data["suggestions"]) == 4
     for item in data["suggestions"]:
         assert isinstance(item, str) and len(item.strip()) > 0
+
+def test_chat_uses_fake_gemini_not_real_api():
+    """conftest.py routes Gemini to a local fake: chat answers come from it, in the user's language."""
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from tests.conftest import FAKE_ANSWER_EN, FAKE_ANSWER_KM
+    client = TestClient(app)
+    en = client.post("/api/chat", json={"message": "Write a short poem about the Mekong river", "language": "en"}).json()
+    assert FAKE_ANSWER_EN in en["data"]["answer"]
+    km = client.post("/api/chat/stream", json={"message": "សូមសរសេរកំណាព្យខ្លីអំពីទន្លេមេគង្គ", "language": "km"})
+    assert "ចម្លើយសាកល្បង" in km.text
