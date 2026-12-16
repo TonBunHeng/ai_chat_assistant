@@ -1,12 +1,16 @@
 <template>
-  <div class="flex items-center gap-2.5 text-[14px] text-muted" role="status" aria-live="polite">
-    <img src="/tourism_logo.png" alt="" class="w-6 h-6 object-contain shrink-0 bg-white rounded-md ring-1 ring-line" />
-    <span>{{ isKhmer ? 'កំពុងគិត' : 'Thinking' }}</span>
-    <span class="flex items-center gap-1" aria-hidden="true">
-      <span class="w-1.5 h-1.5 rounded-full bg-saffron typing-dot"></span>
-      <span class="w-1.5 h-1.5 rounded-full bg-saffron typing-dot"></span>
-      <span class="w-1.5 h-1.5 rounded-full bg-saffron typing-dot"></span>
-    </span>
+  <div class="flex justify-start mb-6 animate-fade-in">
+    <!-- Typing Bubble -->
+    <div class="bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-zinc-800 px-4 py-3 rounded-2xl rounded-tl-xs shadow-2xs flex items-center space-x-2.5">
+      <span class="text-xs sm:text-[13px] text-zinc-500 dark:text-zinc-400 font-medium">
+        {{ isKhmer ? 'AngkorVers AI កំពុងគិត...' : 'AngkorVers AI is thinking...' }}
+      </span>
+      <div class="flex items-center space-x-1">
+        <div class="w-1.5 h-1.5 rounded-full bg-zinc-400 dark:bg-zinc-500 typing-dot"></div>
+        <div class="w-1.5 h-1.5 rounded-full bg-zinc-600 dark:bg-zinc-400 typing-dot"></div>
+        <div class="w-1.5 h-1.5 rounded-full bg-zinc-900 dark:bg-white typing-dot"></div>
+      </div>
+    </div>
   </div>
 </template>
 

@@ -1,17 +1,17 @@
 <template>
+  <!-- Sidebar Aside Container -->
   <aside
     :class="[
-      'flex flex-col h-full bg-sunken border-line select-none shrink-0 transition-all duration-300 ease-in-out',
-      // Mobile: drawer over the chat, below the 56px header
-      'fixed top-14 bottom-0 left-0 z-40 w-[280px] max-w-[85vw] border-r shadow-lift',
+      'flex flex-col h-full bg-[#fbfbfb] dark:bg-[#18181b] border-zinc-200 dark:border-zinc-800/80 select-none shrink-0 transition-all duration-300 ease-in-out',
+      // Mobile styles: fixed drawer overlay below 56px header
+      'fixed top-14 bottom-0 left-0 z-40 w-[280px] max-w-[85vw] border-r shadow-2xl',
       isOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none',
-      // Desktop: in-flow column beside the chat
+      // Desktop styles: in-flow collapsible sidebar beside main chat
       'md:relative md:top-0 md:bottom-auto md:left-auto md:z-10 md:max-w-none md:shadow-none md:pointer-events-auto md:translate-x-0',
       isOpen ? 'md:w-[280px] md:border-r' : 'md:w-0 md:border-r-0 md:overflow-hidden'
     ]"
-    :aria-hidden="!isOpen"
   >
-    <!-- Mobile backdrop -->
+    <!-- Teleported mobile backdrop attached directly to body -->
     <Teleport to="body">
       <Transition
         enter-active-class="transition-opacity duration-200 ease-out"
@@ -24,155 +24,180 @@
         <div
           v-if="isOpen && isMobile"
           @click="$emit('close')"
-          class="fixed inset-x-0 top-14 bottom-0 z-30 bg-zinc-950/40 backdrop-blur-xs md:hidden cursor-pointer"
-          aria-hidden="true"
+          class="fixed inset-x-0 top-14 bottom-0 z-30 bg-black/40 backdrop-blur-xs md:hidden cursor-pointer"
+          aria-label="Close sidebar backdrop"
         />
       </Transition>
     </Teleport>
 
-    <!-- Fixed-width inner column, so text doesn't squash while the sidebar collapses -->
+    <!-- Fixed-width inner column: prevents text wrapping or squashing while collapsing -->
     <div class="w-[280px] h-full flex flex-col min-h-0 overflow-hidden">
-
-      <!-- New chat and search -->
-      <div class="p-3 space-y-2 shrink-0">
+      
+      <!-- Top Action Bar -->
+      <div class="p-3 border-b border-zinc-200/80 dark:border-zinc-800/80 flex items-center justify-between gap-2 shrink-0">
         <button
           type="button"
           @click="handleNewChat"
-          class="w-full flex items-center gap-2 px-3 h-10 rounded-xl bg-accent text-accent-on hover:bg-accent-hover text-[14px] font-semibold transition-colors cursor-pointer"
+          class="flex-1 flex items-center justify-between px-3 h-9 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 text-zinc-800 dark:text-zinc-200 text-xs sm:text-[13px] font-semibold transition-all duration-150 shadow-2xs hover:shadow-xs active:scale-98 cursor-pointer group"
+          :title="isKhmer ? 'កិច្ចសន្ទនាថ្មី' : 'New Chat'"
         >
-          <Plus :size="17" />
-          <span>{{ isKhmer ? 'កិច្ចសន្ទនាថ្មី' : 'New chat' }}</span>
+          <div class="flex items-center space-x-2">
+            <Plus :size="15" class="text-zinc-600 dark:text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white" />
+            <span>{{ isKhmer ? 'កិច្ចសន្ទនាថ្មី' : 'New Chat' }}</span>
+          </div>
+          <span class="text-[10px] text-zinc-400 font-mono hidden sm:inline">⌘N</span>
         </button>
 
+        <!-- Collapse Sidebar Button -->
+        <button
+          type="button"
+          @click="$emit('toggle')"
+          class="w-9 h-9 flex items-center justify-center rounded-xl text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
+          :title="isKhmer ? 'បិទរបារចំហៀង' : 'Close Sidebar'"
+        >
+          <PanelLeftClose :size="16" />
+        </button>
+      </div>
+
+      <!-- Search Conversations Input -->
+      <div class="px-3 pt-3 pb-1 shrink-0">
         <div class="relative flex items-center">
-          <Search :size="14" class="absolute left-3 text-muted pointer-events-none" />
+          <Search :size="13" class="absolute left-2.5 text-zinc-400 pointer-events-none" />
           <input
-            type="search"
+            type="text"
             v-model="searchQuery"
-            :placeholder="isKhmer ? 'ស្វែងរកកិច្ចសន្ទនា' : 'Search chats'"
-            :aria-label="isKhmer ? 'ស្វែងរកកិច្ចសន្ទនា' : 'Search chats'"
-            class="w-full h-9 pl-9 pr-8 rounded-lg bg-surface border border-line focus:border-accent text-[13px] text-ink placeholder-muted focus:outline-none transition-colors [&::-webkit-search-cancel-button]:hidden"
+            :placeholder="isKhmer ? 'ស្វែងរកកិច្ចសន្ទនា...' : 'Search chats...'"
+            class="w-full h-8 pl-8 pr-7 rounded-lg bg-zinc-100/90 dark:bg-zinc-900 border border-transparent focus:border-zinc-300 dark:focus:border-zinc-700 focus:bg-white dark:focus:bg-black text-xs text-zinc-800 dark:text-zinc-200 placeholder-zinc-400 focus:outline-none transition-all"
           />
           <button
             v-if="searchQuery"
             @click="searchQuery = ''"
             type="button"
-            class="absolute right-2 p-0.5 rounded text-muted hover:text-ink cursor-pointer"
-            :aria-label="isKhmer ? 'សម្អាតការស្វែងរក' : 'Clear search'"
+            class="absolute right-2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer"
           >
-            <X :size="13" />
+            <X :size="12" />
           </button>
         </div>
       </div>
 
-      <!-- Chat history -->
-      <nav class="flex-1 overflow-y-auto px-2 pb-2 min-h-0" :aria-label="isKhmer ? 'កិច្ចសន្ទនា' : 'Chats'">
-        <p v-if="sessions.length > 0" class="px-2.5 pt-1 pb-1.5 text-[12px] font-medium text-muted">
-          {{ isKhmer ? 'កិច្ចសន្ទនាថ្មីៗ' : 'Recent' }}
-        </p>
-
-        <div v-if="filteredSessions.length === 0" class="px-3 py-8 text-center text-muted text-[13px] leading-relaxed">
-          <template v-if="searchQuery">
-            {{ isKhmer ? 'រកមិនឃើញកិច្ចសន្ទនាដែលត្រូវនឹង' : 'No chats match' }} “{{ searchQuery }}”
-          </template>
-          <template v-else>
-            {{ isKhmer ? 'កិច្ចសន្ទនារបស់អ្នកនឹងបង្ហាញនៅទីនេះ។' : 'Your chats will show up here.' }}
-          </template>
+      <!-- Conversation History List (Scrolls independently) -->
+      <div class="flex-1 overflow-y-auto px-2 py-2 space-y-1 min-h-0 scrollbar-thin">
+        <div v-if="filteredSessions.length === 0" class="py-8 text-center text-zinc-400 text-xs">
+          <MessageSquare :size="20" class="mx-auto mb-2 opacity-40" />
+          <span>{{ isKhmer ? 'មិនមានប្រវត្តិសន្ទនាទេ' : 'No chats found' }}</span>
         </div>
 
-        <ul v-else class="space-y-0.5">
-          <li
+        <template v-else>
+          <div
             v-for="sess in filteredSessions"
             :key="sess.session_id"
             :class="[
-              'group relative flex items-center w-full h-9 pl-3 pr-1.5 rounded-lg text-[13px] transition-colors cursor-pointer',
+              'group relative flex items-center justify-between w-full h-9 px-2.5 rounded-lg text-xs font-medium transition-all duration-150 cursor-pointer',
               currentSessionId === sess.session_id
-                ? 'bg-surface text-ink font-semibold shadow-2xs'
-                : 'text-muted hover:bg-surface/60 hover:text-ink'
+                ? 'bg-zinc-200/80 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold'
+                : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-200'
             ]"
             @click="handleSelect(sess.session_id)"
           >
-            <!-- Saffron mark on the chat you're in -->
-            <span
-              v-if="currentSessionId === sess.session_id"
-              class="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-saffron"
-              aria-hidden="true"
-            />
+            <!-- Left: Icon & Title -->
+            <div class="flex items-center space-x-2 min-w-0 flex-1 pr-1">
+              <MessageSquare :size="13" class="shrink-0 opacity-70 group-hover:opacity-100" />
 
-            <!-- Renaming -->
-            <form
-              v-if="editingSessionId === sess.session_id"
-              @submit.prevent="saveRename(sess.session_id)"
-              class="flex-1 flex items-center gap-0.5"
-              @click.stop
-            >
-              <input
-                ref="renameInputRef"
-                type="text"
-                v-model="editTitle"
-                @keydown.esc="cancelRename"
-                class="w-full h-7 px-2 rounded-md bg-surface border border-accent text-[13px] text-ink focus:outline-none"
-                :aria-label="isKhmer ? 'ឈ្មោះកិច្ចសន្ទនា' : 'Chat name'"
-              />
-              <button type="submit" class="p-1 rounded text-mekong hover:bg-sunken" :aria-label="isKhmer ? 'រក្សាទុក' : 'Save name'">
-                <Check :size="14" />
-              </button>
-              <button type="button" @click="cancelRename" class="p-1 rounded text-muted hover:bg-sunken" :aria-label="isKhmer ? 'បោះបង់' : 'Cancel'">
-                <X :size="14" />
-              </button>
-            </form>
+              <!-- Inline Renaming Mode -->
+              <form
+                v-if="editingSessionId === sess.session_id"
+                @submit.prevent="saveRename(sess.session_id)"
+                class="flex-1 flex items-center"
+                @click.stop
+              >
+                <input
+                  ref="renameInputRef"
+                  type="text"
+                  v-model="editTitle"
+                  @keydown.esc="cancelRename"
+                  class="w-full h-6 px-1.5 rounded bg-white dark:bg-zinc-900 border border-zinc-400 dark:border-zinc-600 text-xs text-zinc-900 dark:text-white focus:outline-none"
+                  autofocus
+                />
+                <button
+                  type="submit"
+                  class="ml-1 text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 p-0.5"
+                  title="Save"
+                >
+                  <Check :size="12" />
+                </button>
+                <button
+                  type="button"
+                  @click="cancelRename"
+                  class="text-zinc-400 hover:text-zinc-600 p-0.5"
+                  title="Cancel"
+                >
+                  <X :size="12" />
+                </button>
+              </form>
 
-            <span v-else class="flex-1 truncate">
-              {{ sess.title || (isKhmer ? 'កិច្ចសន្ទនាថ្មី' : 'New chat') }}
-            </span>
+              <!-- Normal Title Display -->
+              <span v-else class="truncate">
+                {{ sess.title || (isKhmer ? 'កិច្ចសន្ទនាថ្មី' : 'New Chat') }}
+              </span>
+            </div>
 
-            <!-- Rename and delete, on hover or keyboard focus -->
+            <!-- Right Action Buttons (on hover or active) -->
             <div
               v-if="editingSessionId !== sess.session_id"
-              class="flex items-center opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+              class="items-center space-x-0.5 hidden group-hover:flex"
               @click.stop
             >
+              <!-- Rename Button -->
               <button
                 type="button"
                 @click="startRename(sess)"
-                class="p-1.5 rounded-md text-muted hover:text-ink hover:bg-sunken transition-colors"
-                :aria-label="isKhmer ? 'ប្តូរឈ្មោះ' : 'Rename'"
+                class="p-1 rounded text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
                 :title="isKhmer ? 'ប្តូរឈ្មោះ' : 'Rename'"
               >
-                <Pencil :size="13" />
+                <Pencil :size="11" />
               </button>
+
+              <!-- Delete Button -->
               <button
                 type="button"
                 @click="$emit('delete-session', sess.session_id)"
-                class="p-1.5 rounded-md text-muted hover:text-rose-600 dark:hover:text-rose-400 hover:bg-sunken transition-colors"
-                :aria-label="isKhmer ? 'លុប' : 'Delete'"
-                :title="isKhmer ? 'លុប' : 'Delete'"
+                class="p-1 rounded text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+                :title="isKhmer ? 'លុបកិច្ចសន្ទនា' : 'Delete'"
               >
-                <Trash2 :size="13" />
+                <Trash2 :size="11" />
               </button>
             </div>
-          </li>
-        </ul>
-      </nav>
+          </div>
+        </template>
+      </div>
 
-      <!-- Profile -->
-      <div class="p-3 border-t border-line shrink-0">
-        <button
-          type="button"
-          @click="$emit('open-settings')"
-          class="w-full flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-surface transition-colors cursor-pointer text-left"
-        >
-          <span class="w-8 h-8 rounded-full bg-accent text-accent-on flex items-center justify-center font-semibold text-[13px] shrink-0">
-            {{ userInitials }}
-          </span>
-          <span class="min-w-0 flex-1">
-            <span class="text-[13px] font-semibold text-ink block truncate">{{ displayName }}</span>
-            <span class="text-[12px] text-muted block -mt-0.5 truncate">
-              {{ isKhmer ? 'ប្រវត្តិរូប និងការកំណត់' : 'Profile and settings' }}
-            </span>
-          </span>
-          <Settings :size="15" class="text-muted shrink-0" />
-        </button>
+      <!-- Bottom User Profile Section (Anchored to bottom) -->
+      <div class="p-3 border-t border-zinc-200/80 dark:border-zinc-800/80 shrink-0 bg-white/50 dark:bg-zinc-900/40">
+        <div class="flex items-center justify-between p-1.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800/60 transition-colors">
+          <div class="flex items-center space-x-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
+              {{ userInitials }}
+            </div>
+            <div class="min-w-0">
+              <span class="text-xs font-semibold text-zinc-900 dark:text-white block truncate">
+                {{ displayName }}
+              </span>
+              <span class="text-[10px] text-zinc-400 dark:text-zinc-500 block -mt-0.5 truncate">
+                AngkorVers AI Assistant
+              </span>
+            </div>
+          </div>
+
+          <!-- Settings Button -->
+          <button
+            type="button"
+            @click="$emit('open-settings')"
+            class="w-7 h-7 flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-200/70 dark:hover:bg-zinc-700/60 transition-colors cursor-pointer shrink-0"
+            :title="isKhmer ? 'ការកំណត់' : 'Settings'"
+          >
+            <Settings :size="14" />
+          </button>
+        </div>
       </div>
 
     </div>
@@ -183,7 +208,7 @@
 import { ref, computed, nextTick } from 'vue';
 import {
   Plus, Search, MessageSquare, Pencil, Trash2, Check, X,
-  Settings
+  Settings, PanelLeftClose
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -265,10 +290,7 @@ const startRename = (sess) => {
   editingSessionId.value = sess.session_id;
   editTitle.value = sess.title || '';
   nextTick(() => {
-    // Inside v-for, Vue collects the ref into an array.
-    const input = Array.isArray(renameInputRef.value) ? renameInputRef.value[0] : renameInputRef.value;
-    input?.focus();
-    input?.select();
+    renameInputRef.value?.focus();
   });
 };
 

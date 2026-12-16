@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col h-screen h-[100dvh] bg-paper text-ink overflow-hidden font-sans">
+  <div class="flex flex-col h-screen h-[100dvh] bg-[#fbfbfb] dark:bg-[#18181b] text-zinc-900 dark:text-zinc-100 transition-colors duration-200 overflow-hidden font-sans">
     
     <!-- Top Header Navigation (Fixed top shell) -->
     <Header
@@ -34,41 +34,30 @@
       />
 
       <!-- Conversation Viewport (Beside sidebar on desktop, full-width on mobile) -->
-      <main class="flex-1 flex flex-col h-full min-w-0 bg-paper overflow-hidden relative">
+      <main class="flex-1 flex flex-col h-full min-w-0 bg-[#fbfbfb] dark:bg-[#18181b] overflow-hidden relative">
         
-        <!-- Welcome screen (empty conversation) -->
+        <!-- Welcome Screen (when conversation is empty) -->
         <div
           v-if="messages.length === 0"
-          class="flex-1 overflow-y-auto px-5 sm:px-10 py-10 flex flex-col min-h-0"
+          class="flex-1 overflow-y-auto px-4 py-8 flex flex-col items-center justify-center min-h-0 animate-fade-in"
         >
-          <div class="w-full max-w-2xl mx-auto my-auto">
-            <!-- The current language leads; the other follows, so you can see it speaks both -->
-            <h1
-              :lang="isKhmer ? 'km' : 'en'"
-              :class="[
-                'font-display text-accent tracking-wide',
-                isKhmer ? 'text-[46px] sm:text-[64px] leading-[1.35]' : 'text-[54px] sm:text-[76px] leading-[0.95]'
-              ]"
-            >
-              {{ isKhmer ? 'ថ្ងៃនេះទៅណា?' : 'Where to today?' }}
-            </h1>
-            <p
-              :lang="isKhmer ? 'en' : 'km'"
-              aria-hidden="true"
-              :class="[
-                'font-display text-muted tracking-wide',
-                isKhmer ? 'text-[24px] sm:text-[28px] leading-none mt-1' : 'text-[22px] sm:text-[27px] leading-[1.5] mt-1'
-              ]"
-            >
-              {{ isKhmer ? 'Where to today?' : 'ថ្ងៃនេះទៅណា?' }}
-            </p>
-            <p :class="['text-[15px] sm:text-base text-muted mt-4 max-w-xl', isKhmer ? 'leading-[1.85]' : 'leading-relaxed']">
-              {{ isKhmer
-                ? 'សួរអំពីប្រាសាទ កោះ ម្ហូបអាហារ ការធ្វើដំណើរ និងថវិកា នៅគ្រប់ទីកន្លែងក្នុងប្រទេសកម្ពុជា។ ខ្ញុំឆ្លើយជាភាសាខ្មែរ ឬអង់គ្លេស។'
-                : 'Ask about temples, islands, food, getting around and budgets, anywhere in Cambodia. Answers in English or Khmer.' }}
-            </p>
+          <div class="w-full max-w-2xl flex flex-col items-center my-auto">
+            <!-- Hero Badge & Title -->
+            <div class="text-center mb-6 max-w-xl">
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-3 shadow-2xs">
+                <span>🇰🇭</span>
+                <span>{{ isKhmer ? 'ជំនួយការឆ្លាតវៃ AngkorVers AI' : 'AngkorVers AI Assistant' }}</span>
+              </div>
+              <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-zinc-900 dark:text-white leading-tight">
+                {{ isKhmer ? 'តើខ្ញុំអាចជួយដោះស្រាយ ឬស្វែងយល់អ្វីជូនអ្នកនៅថ្ងៃនេះ?' : 'What can I help you explore or solve today?' }}
+              </h1>
+              <p class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-2 max-w-md mx-auto">
+                {{ isKhmer ? 'ឆ្លើយតបសំណួរទូទៅ សរសេរកូដ គណិតវិទ្យា ការបកប្រែ និងឯកទេសពេញលេញអំពីកម្ពុជា' : 'General intelligence, programming, math, translation, and deep Cambodia expertise.' }}
+              </p>
+            </div>
 
-            <div class="mt-7">
+            <!-- Centered Input Pill -->
+            <div class="w-full">
               <ChatInput
                 @send-message="handleSendMessage"
                 @stop-generating="handleStopGenerating"
@@ -78,30 +67,42 @@
               />
             </div>
 
-            <!-- Starter ideas, each with the province it's about -->
-            <ul class="mt-8 border-t border-line" :aria-label="isKhmer ? 'គំនិតសម្រាប់ចាប់ផ្តើម' : 'Ideas to start with'">
-              <li v-for="card in currentWelcomePrompts" :key="card.id" class="border-b border-line">
+            <!-- Quick Starter Prompts -->
+            <div class="mt-6 w-full animate-fade-in">
+              <div class="flex items-center justify-between mb-2 px-1">
+                <span class="text-[11px] font-semibold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
+                  <Sparkles :size="12" class="text-amber-500" />
+                  <span>{{ isKhmer ? 'ប្រធានបទណែនាំ' : 'Suggested Topics' }}</span>
+                </span>
                 <button
                   type="button"
-                  @click="handleSendMessage(card.prompt)"
-                  class="w-full flex items-center gap-3 py-3 px-1 text-left cursor-pointer group"
+                  @click="refreshWelcomePrompts"
+                  class="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white px-2 py-0.5 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all cursor-pointer group active:scale-95"
+                  :title="isKhmer ? 'ប្តូរសំណួរថ្មី' : 'Refresh topics'"
                 >
-                  <component :is="card.icon" :size="18" class="text-mekong shrink-0" aria-hidden="true" />
-                  <span class="flex-1 min-w-0 text-[15px] text-ink group-hover:text-accent transition-colors truncate">
-                    {{ card.title }}
-                  </span>
-                  <span class="hidden sm:block text-[13px] text-muted shrink-0">{{ card.place }}</span>
+                  <RotateCcw
+                    :size="11"
+                    :class="['transition-transform duration-500', isRefreshingWelcome ? '-rotate-180 text-zinc-900 dark:text-white' : 'group-hover:-rotate-90']"
+                  />
+                  <span>{{ isKhmer ? 'ប្តូរសំណួរ' : 'Refresh' }}</span>
                 </button>
-              </li>
-            </ul>
-            <button
-              type="button"
-              @click="refreshWelcomePrompts"
-              class="mt-3 -ml-1 inline-flex items-center gap-1.5 px-1 py-1 rounded-md text-[13px] font-medium text-muted hover:text-ink transition-colors cursor-pointer"
-            >
-              <Shuffle :size="14" :class="['transition-transform duration-300', isRefreshingWelcome ? 'rotate-180' : '']" aria-hidden="true" />
-              <span>{{ isKhmer ? 'បង្ហាញគំនិតផ្សេងទៀត' : 'Show other ideas' }}</span>
-            </button>
+              </div>
+
+              <!-- Starter Prompt Cards Grid (2x2) -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  v-for="(card, cIdx) in currentWelcomePrompts"
+                  :key="cIdx"
+                  @click="handleSendMessage(card.prompt)"
+                  class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#212121] border border-zinc-200/90 dark:border-zinc-800 text-xs sm:text-[13px] text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-zinc-600 hover:text-zinc-900 dark:hover:text-white shadow-2xs hover:shadow-xs transition-all duration-200 active:scale-95 cursor-pointer text-left group"
+                >
+                  <div class="w-7 h-7 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center shrink-0 text-zinc-600 dark:text-zinc-400 group-hover:bg-zinc-200 dark:group-hover:bg-zinc-700 transition-colors">
+                    <component :is="card.icon" :size="14" class="group-hover:scale-110 transition-transform duration-200" />
+                  </div>
+                  <span class="line-clamp-1 font-medium">{{ card.title }}</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -142,7 +143,9 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, markRaw } from 'vue';
 import {
-  Shuffle, Landmark, Utensils, Calendar, Coins, Sun, MapPin, Compass, Palmtree
+  Sparkles, RotateCcw, Landmark, Utensils, Calendar,
+  Coins, Sun, MapPin, Code, Calculator, Languages, Briefcase,
+  Building2, GraduationCap, Compass, Palmtree
 } from 'lucide-vue-next';
 import Header from '../components/layout/Header.vue';
 import Sidebar from '../components/layout/Sidebar.vue';
@@ -202,29 +205,29 @@ const handleCategorySelect = (prompt) => {
 };
 
 const enWelcomePromptsPool = [
-  { id: 'itinerary', place: 'Siem Reap', icon: markRaw(Calendar), title: 'Plan a 3-day trip to Siem Reap', prompt: 'Plan a 3-day trip to Siem Reap with travel recommendations, cultural sites, and estimated budget.' },
-  { id: 'angkor', place: 'Siem Reap', icon: markRaw(Landmark), title: 'Explore Angkor Wat & sunrise spots', prompt: 'What is the history, best sunrise spot, and ticket options for visiting Angkor Wat?' },
-  { id: 'phnom_penh', place: 'Phnom Penh', icon: markRaw(Landmark), title: 'Discover Phnom Penh highlights', prompt: 'What are the top attractions, Royal Palace hours, and riverfront sights in Phnom Penh?' },
-  { id: 'islands', place: 'Preah Sihanouk', icon: markRaw(Palmtree), title: 'Koh Rong & island paradise getaways', prompt: 'How do I travel to Koh Rong, and what are the best beaches and speed ferries?' },
-  { id: 'food', place: 'All of Cambodia', icon: markRaw(Utensils), title: 'Authentic Khmer dishes & street food', prompt: 'What authentic Khmer dishes like Fish Amok, Lok Lak, and pepper crab are must-try?' },
-  { id: 'kampot', place: 'Kep & Kampot', icon: markRaw(MapPin), title: 'Kep crab market & Bokor Mountain', prompt: 'Tell me about fresh Kampot pepper crab in Kep and visiting Bokor National Park.' },
-  { id: 'battambang', place: 'Battambang', icon: markRaw(Compass), title: 'Battambang Bamboo Train & bat caves', prompt: 'Tell me about the Bamboo Train, French colonial heritage, and bat caves in Battambang.' },
-  { id: 'budget', place: 'All of Cambodia', icon: markRaw(Coins), title: 'Cambodia travel budget & currency tips', prompt: 'What should I know about travel costs, currency exchange (USD vs Riel), and tipping in Cambodia?' },
-  { id: 'mondulkiri', place: 'Mondulkiri', icon: markRaw(MapPin), title: 'Mondulkiri waterfalls & eco-tourism', prompt: 'What are the top waterfalls, elephant sanctuaries, and eco-tourism spots in Mondulkiri?' },
-  { id: 'weather', place: 'All of Cambodia', icon: markRaw(Sun), title: 'Best time to visit Cambodia & seasons', prompt: 'What is the best time of year to visit Cambodia in terms of weather, seasons, and festivals?' }
+  { id: 'itinerary', icon: markRaw(Calendar), title: 'Plan a 3-day trip to Siem Reap', prompt: 'Plan a 3-day trip to Siem Reap with travel recommendations, cultural sites, and estimated budget.' },
+  { id: 'angkor', icon: markRaw(Landmark), title: 'Explore Angkor Wat & sunrise spots', prompt: 'What is the history, best sunrise spot, and ticket options for visiting Angkor Wat?' },
+  { id: 'phnom_penh', icon: markRaw(Landmark), title: 'Discover Phnom Penh highlights', prompt: 'What are the top attractions, Royal Palace hours, and riverfront sights in Phnom Penh?' },
+  { id: 'islands', icon: markRaw(Palmtree), title: 'Koh Rong & island paradise getaways', prompt: 'How do I travel to Koh Rong, and what are the best beaches and speed ferries?' },
+  { id: 'food', icon: markRaw(Utensils), title: 'Authentic Khmer dishes & street food', prompt: 'What authentic Khmer dishes like Fish Amok, Lok Lak, and pepper crab are must-try?' },
+  { id: 'kampot', icon: markRaw(MapPin), title: 'Kep crab market & Bokor Mountain', prompt: 'Tell me about fresh Kampot pepper crab in Kep and visiting Bokor National Park.' },
+  { id: 'battambang', icon: markRaw(Compass), title: 'Battambang Bamboo Train & bat caves', prompt: 'Tell me about the Bamboo Train, French colonial heritage, and bat caves in Battambang.' },
+  { id: 'budget', icon: markRaw(Coins), title: 'Cambodia travel budget & currency tips', prompt: 'What should I know about travel costs, currency exchange (USD vs Riel), and tipping in Cambodia?' },
+  { id: 'mondulkiri', icon: markRaw(MapPin), title: 'Mondulkiri waterfalls & eco-tourism', prompt: 'What are the top waterfalls, elephant sanctuaries, and eco-tourism spots in Mondulkiri?' },
+  { id: 'weather', icon: markRaw(Sun), title: 'Best time to visit Cambodia & seasons', prompt: 'What is the best time of year to visit Cambodia in terms of weather, seasons, and festivals?' }
 ];
 
 const kmWelcomePromptsPool = [
-  { id: 'itinerary', place: 'សៀមរាប', icon: markRaw(Calendar), title: 'រៀបចំគម្រោងដើរលេង ៣ ថ្ងៃនៅសៀមរាប', prompt: 'រៀបចំគម្រោងដើរលេង ៣ ថ្ងៃនៅសៀមរាប រួមទាំងប្រាសាទបុរាណ ការស្នាក់នៅ និងការប៉ាន់ស្មានថវិកា។' },
-  { id: 'angkor', place: 'សៀមរាប', icon: markRaw(Landmark), title: 'ទស្សនាប្រាសាទអង្គរវត្ត និងមើលថ្ងៃរះ', prompt: 'តើប្រវត្តិសាស្ត្រអង្គរវត្ត កន្លែងមើលថ្ងៃរះ និងតម្លៃសំបុត្រទស្សនាមានអ្វីខ្លះ?' },
-  { id: 'phnom_penh', place: 'ភ្នំពេញ', icon: markRaw(Landmark), title: 'ដើរលេងរាជធានីភ្នំពេញ និងព្រះបរមរាជវាំង', prompt: 'តើនៅភ្នំពេញមានកន្លែងកម្សាន្ត ព្រះបរមរាជវាំង និងមាត់ទន្លេណាខ្លះគួរទៅដើរលេង?' },
-  { id: 'islands', place: 'ព្រះសីហនុ', icon: markRaw(Palmtree), title: 'ដំណើរកម្សាន្តកោះរ៉ុង និងឆ្នេរសមុទ្រ', prompt: 'តើត្រូវធ្វើដំណើរទៅកោះរ៉ុងយ៉ាងដូចម្តេច និងមានឆ្នេរខ្សាច់ណាស្អាតខ្លះ?' },
-  { id: 'food', place: 'ទូទាំងប្រទេស', icon: markRaw(Utensils), title: 'ម្ហូបខ្មែរប្រពៃណី និងអាមុកត្រីឆ្ងាញ់ៗ', prompt: 'តើម្ហូបខ្មែរប្រពៃណីណាខ្លះដូចជាអាមុក ឡុកឡាក់ និងក្តាមឆាម្រេចដែលត្រូវតែភ្លក្ស?' },
-  { id: 'kampot', place: 'កែប និងកំពត', icon: markRaw(MapPin), title: 'ក្តាមឆាម្រេចខ្ចីនៅកែប និងភ្នំបូកគោ', prompt: 'សូមប្រាប់អំពីក្តាមឆាម្រេចខ្ចីនៅកែប និងការដើរលេងឧទ្យានជាតិភ្នំបូកគោ ខេត្តកំពត។' },
-  { id: 'battambang', place: 'បាត់ដំបង', icon: markRaw(Compass), title: 'ជិះឡូរី និងមើលហ្វូងប្រចៀវបាត់ដំបង', prompt: 'សូមណែនាំដំណើរកម្សាន្តជិះឡូរីបាត់ដំបង និងទស្សនាហ្វូងប្រចៀវរាប់លាននៅភ្នំសំពៅ។' },
-  { id: 'budget', place: 'ទូទាំងប្រទេស', icon: markRaw(Coins), title: 'ការប៉ាន់ស្មានថវិកា និងការចាយប្រាក់រៀល', prompt: 'តើការចាយវាយថវិកាដើរលេង និងការចាយប្រាក់រៀលធៀបដុល្លារនៅកម្ពុជាត្រូវដឹងអ្វីខ្លះ?' },
-  { id: 'mondulkiri', place: 'មណ្ឌលគិរី', icon: markRaw(MapPin), title: 'ទឹកធ្លាក់ប៊ូស្រា និងទេសចរណ៍មណ្ឌលគិរី', prompt: 'តើដំណើរកម្សាន្តទៅមណ្ឌលគិរី ទឹកធ្លាក់ប៊ូស្រា និងជម្រកដំរីមានអ្វីគួរចាប់អារម្មណ៍?' },
-  { id: 'weather', place: 'ទូទាំងប្រទេស', icon: markRaw(Sun), title: 'រដូវកាលល្អបំផុតសម្រាប់ដើរលេងនៅកម្ពុជា', prompt: 'តើរដូវកាលណាដែលល្អបំផុតសម្រាប់ធ្វើដំណើរកម្សាន្តនៅប្រទេសកម្ពុជា?' }
+  { id: 'itinerary', icon: markRaw(Calendar), title: 'រៀបចំគម្រោងដើរលេង ៣ ថ្ងៃនៅសៀមរាប', prompt: 'រៀបចំគម្រោងដើរលេង ៣ ថ្ងៃនៅសៀមរាប រួមទាំងប្រាសាទបុរាណ ការស្នាក់នៅ និងការប៉ាន់ស្មានថវិកា។' },
+  { id: 'angkor', icon: markRaw(Landmark), title: 'ទស្សនាប្រាសាទអង្គរវត្ត និងមើលថ្ងៃរះ', prompt: 'តើប្រវត្តិសាស្ត្រអង្គរវត្ត កន្លែងមើលថ្ងៃរះ និងតម្លៃសំបុត្រទស្សនាមានអ្វីខ្លះ?' },
+  { id: 'phnom_penh', icon: markRaw(Landmark), title: 'ដើរលេងរាជធានីភ្នំពេញ និងព្រះបរមរាជវាំង', prompt: 'តើនៅភ្នំពេញមានកន្លែងកម្សាន្ត ព្រះបរមរាជវាំង និងមាត់ទន្លេណាខ្លះគួរទៅដើរលេង?' },
+  { id: 'islands', icon: markRaw(Palmtree), title: 'ដំណើរកម្សាន្តកោះរ៉ុង និងឆ្នេរសមុទ្រ', prompt: 'តើត្រូវធ្វើដំណើរទៅកោះរ៉ុងយ៉ាងដូចម្តេច និងមានឆ្នេរខ្សាច់ណាស្អាតខ្លះ?' },
+  { id: 'food', icon: markRaw(Utensils), title: 'ម្ហូបខ្មែរប្រពៃណី និងអាមុកត្រីឆ្ងាញ់ៗ', prompt: 'តើម្ហូបខ្មែរប្រពៃណីណាខ្លះដូចជាអាមុក ឡុកឡាក់ និងក្តាមឆាម្រេចដែលត្រូវតែភ្លក្ស?' },
+  { id: 'kampot', icon: markRaw(MapPin), title: 'ក្តាមឆាម្រេចខ្ចីនៅកែប និងភ្នំបូកគោ', prompt: 'សូមប្រាប់អំពីក្តាមឆាម្រេចខ្ចីនៅកែប និងការដើរលេងឧទ្យានជាតិភ្នំបូកគោ ខេត្តកំពត។' },
+  { id: 'battambang', icon: markRaw(Compass), title: 'ជិះឡូរី និងមើលហ្វូងប្រចៀវបាត់ដំបង', prompt: 'សូមណែនាំដំណើរកម្សាន្តជិះឡូរីបាត់ដំបង និងទស្សនាហ្វូងប្រចៀវរាប់លាននៅភ្នំសំពៅ។' },
+  { id: 'budget', icon: markRaw(Coins), title: 'ការប៉ាន់ស្មានថវិកា និងការចាយប្រាក់រៀល', prompt: 'តើការចាយវាយថវិកាដើរលេង និងការចាយប្រាក់រៀលធៀបដុល្លារនៅកម្ពុជាត្រូវដឹងអ្វីខ្លះ?' },
+  { id: 'mondulkiri', icon: markRaw(MapPin), title: 'ទឹកធ្លាក់ប៊ូស្រា និងទេសចរណ៍មណ្ឌលគិរី', prompt: 'តើដំណើរកម្សាន្តទៅមណ្ឌលគិរី ទឹកធ្លាក់ប៊ូស្រា និងជម្រកដំរីមានអ្វីគួរចាប់អារម្មណ៍?' },
+  { id: 'weather', icon: markRaw(Sun), title: 'រដូវកាលល្អបំផុតសម្រាប់ដើរលេងនៅកម្ពុជា', prompt: 'តើរដូវកាលណាដែលល្អបំផុតសម្រាប់ធ្វើដំណើរកម្សាន្តនៅប្រទេសកម្ពុជា?' }
 ];
 
 const currentWelcomePrompts = ref([]);

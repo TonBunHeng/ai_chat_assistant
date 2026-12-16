@@ -1,6 +1,6 @@
 <template>
-  <div ref="chatContainerRef" class="flex-1 overflow-y-auto px-4 pt-6 pb-2 sm:px-6 sm:pt-10 bg-paper">
-    <div class="max-w-3xl mx-auto space-y-8">
+  <div ref="chatContainerRef" class="flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-8 bg-[#fbfbfb] dark:bg-[#18181b] transition-colors duration-200">
+    <div class="max-w-3xl mx-auto space-y-4">
       
       <!-- Active Chat Conversation Messages -->
       <ChatMessage
@@ -20,12 +20,11 @@
       <!-- Error Alert Box -->
       <div
         v-if="error"
-        role="alert"
-        class="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-200 text-sm flex items-start gap-3"
+        class="my-4 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/50 text-rose-800 dark:text-rose-200 text-sm flex items-start space-x-3 shadow-sm"
       >
         <AlertCircle :size="20" class="text-rose-500 shrink-0 mt-0.5" />
         <div class="flex-1 min-w-0">
-          <p class="font-semibold text-rose-900 dark:text-rose-100">{{ isKhmer ? 'មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេបានទេ' : "Couldn't reach the server" }}</p>
+          <p class="font-semibold text-rose-900 dark:text-rose-100">{{ isKhmer ? 'មានបញ្ហាក្នុងការតភ្ជាប់' : 'Connection Warning' }}</p>
           <p class="text-xs text-rose-700 dark:text-rose-300 mt-1 break-words leading-relaxed">{{ error }}</p>
         </div>
       </div>

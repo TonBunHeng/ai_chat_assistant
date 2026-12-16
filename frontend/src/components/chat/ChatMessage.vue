@@ -1,53 +1,53 @@
 <template>
-  <div :class="['flex w-full', isUser ? 'justify-end' : 'justify-start']">
-    <div :class="['group relative min-w-0', isUser ? 'max-w-[88%] sm:max-w-[75%] flex flex-col items-end' : 'w-full flex flex-col items-start']">
-
-      <!-- Byline on answers -->
-      <div v-if="!isUser && hasBody" class="flex items-center gap-2 mb-2">
-        <img src="/tourism_logo.png" alt="" class="w-6 h-6 object-contain bg-white rounded-md ring-1 ring-line" />
-        <span class="text-[13px] font-semibold text-ink">AngkorVers AI</span>
+  <div :class="['flex w-full mb-5', isUser ? 'justify-end' : 'justify-start']">
+    
+    <!-- Message Content Area -->
+    <div :class="['max-w-[85%] sm:max-w-[80%] group relative', isUser ? 'flex flex-col items-end' : 'flex flex-col items-start']">
+      
+      <!-- AI name label -->
+      <div v-if="!isUser && (Boolean(textContent && textContent.trim()) || hasSpecializedCard)" class="flex flex-wrap items-center gap-1.5 mb-1 px-1 text-[11px]">
+        <span class="font-bold text-zinc-900 dark:text-zinc-100">AngkorVers AI</span>
       </div>
 
+      <!-- Message Bubble Container -->
       <div
-        v-if="isUser || hasBody"
-        :lang="hasKhmer ? 'km' : undefined"
+        v-if="isUser || (Boolean(textContent && textContent.trim()) || hasSpecializedCard)"
         :class="[
-          'text-[15px] sm:text-[16px]',
-          hasKhmer ? 'leading-[1.8]' : 'leading-relaxed',
+          'px-4 py-3 rounded-2xl text-[14.5px] sm:text-[15px]',
+          hasKhmer ? 'leading-[1.75]' : 'leading-relaxed',
           isUser
-            ? 'px-4 py-2.5 rounded-2xl rounded-br-md bg-accent text-accent-on'
-            : 'w-full text-ink'
+            ? 'bg-zinc-800 dark:bg-zinc-700 text-white rounded-2xl font-normal sm:font-medium shadow-xs'
+            : 'bg-white dark:bg-[#18181b] text-zinc-900 dark:text-zinc-100 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl rounded-tl-xs w-full shadow-2xs'
         ]"
       >
-        <!-- Files you attached -->
+        <!-- User Attached Files/Images Preview -->
         <div v-if="isUser && message.attachments && message.attachments.length > 0" class="mb-2 flex flex-wrap gap-1.5">
           <div
             v-for="(att, i) in message.attachments"
             :key="i"
-            class="flex items-center gap-1 bg-accent-on/15 px-2 py-0.5 rounded-md text-[13px]"
+            class="flex items-center space-x-1 bg-white/15 px-2 py-0.5 rounded-md text-xs text-white"
           >
-            <ImageIcon :size="12" aria-hidden="true" />
-            <span class="truncate max-w-[140px]">{{ att.name }}</span>
+            <ImageIcon :size="12" />
+            <span class="truncate max-w-[120px]">{{ att.name }}</span>
           </div>
         </div>
 
-        <!-- Editing your message -->
-        <div v-if="isUser && isEditing" class="w-full min-w-[240px] sm:min-w-[340px]">
+        <!-- User Inline Editing Container -->
+        <div v-if="isUser && isEditing" class="w-full min-w-[220px] sm:min-w-[300px]">
           <textarea
             ref="editTextareaRef"
             v-model="editText"
             @input="adjustEditHeight"
             @keydown="handleEditKeyDown"
             rows="2"
-            class="w-full bg-transparent text-accent-on placeholder-accent-on/60 focus:outline-none resize-none py-1"
-            :placeholder="isKhmer ? 'កែសាររបស់អ្នក' : 'Edit your message'"
-            :aria-label="isKhmer ? 'កែសាររបស់អ្នក' : 'Edit your message'"
+            class="w-full bg-transparent text-white placeholder-white/60 focus:outline-none resize-none text-[15px] leading-relaxed py-1"
+            :placeholder="isKhmer ? 'បញ្ចូលសារកែប្រែ...' : 'Edit your message...'"
           ></textarea>
-          <div class="flex items-center justify-end gap-2 mt-2 pt-2 border-t border-accent-on/20">
+          <div class="flex items-center justify-end space-x-2 mt-2 pt-2 border-t border-white/20">
             <button
               type="button"
               @click="cancelEdit"
-              class="px-3 py-1 text-[13px] rounded-lg font-medium hover:bg-accent-on/15 transition-colors cursor-pointer"
+              class="px-3 py-1 text-xs rounded-full font-medium bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
             >
               {{ isKhmer ? 'បោះបង់' : 'Cancel' }}
             </button>
@@ -55,70 +55,77 @@
               type="button"
               @click="saveEdit"
               :disabled="!editText.trim()"
-              class="px-3 py-1 text-[13px] rounded-lg font-semibold bg-accent-on text-accent hover:opacity-90 disabled:opacity-50 transition-opacity cursor-pointer"
+              class="px-3 py-1 text-xs rounded-full font-medium bg-white text-zinc-900 hover:bg-zinc-100 disabled:opacity-50 transition-colors cursor-pointer shadow-xs"
             >
-              {{ isKhmer ? 'ផ្ញើម្តងទៀត' : 'Send again' }}
+              {{ isKhmer ? 'ផ្ញើ' : 'Send' }}
             </button>
           </div>
         </div>
 
-        <!-- Your message -->
-        <div v-else-if="isUser" class="whitespace-pre-wrap break-words">{{ textContent }}</div>
+        <!-- User Plain Text View -->
+        <div v-else-if="isUser" class="whitespace-pre-wrap break-words leading-relaxed">
+          {{ textContent }}
+        </div>
 
-        <!-- Answer -->
+        <!-- AI Rich Markdown Response View -->
         <div v-else class="message-text">
           <MarkdownRenderer :content="textContent" :is-khmer="hasKhmer" />
         </div>
 
+        <!-- Real-time Weather Widget -->
         <WeatherCard v-if="!isUser && message.weather" :weather="message.weather" :language="language" />
+
+        <!-- Interactive Itinerary Component -->
         <ItineraryCard v-if="!isUser && message.itinerary" :itinerary="message.itinerary" :language="language" />
+
+        <!-- Smart Recommendation Cards -->
         <RecommendationCard
           v-if="!isUser && !message.itinerary && message.recommendations && message.recommendations.length > 0"
           :recommendations="message.recommendations"
           :language="language"
         />
+
+        <!-- Currency Card -->
         <CurrencyCard v-if="!isUser && message.currency" :currency="message.currency" :language="language" />
 
-        <!-- Places this answer was checked against -->
-        <section
+        <!-- Matched AI Grounded Source Cards -->
+        <div
           v-if="!isUser && !hasSpecializedCard && message.sources && message.sources.length > 0"
-          class="mt-5"
-          :aria-label="isKhmer ? 'ប្រភព' : 'Sources'"
+          class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-1.5"
         >
-          <p class="text-[13px] text-muted mb-2">
-            {{ isKhmer ? 'ផ្ទៀងផ្ទាត់ជាមួយមូលដ្ឋានទិន្នន័យទេសចរណ៍' : 'Checked against the travel database' }}
-          </p>
+          <div class="flex items-center justify-between px-0.5">
+            <p class="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+              <Sparkles :size="11" class="text-amber-500 shrink-0" />
+              <span>{{ isKhmer ? 'ប្រភពយោង AI ទេសចរណ៍៖' : 'AI Tourism Source:' }}</span>
+            </p>
+            <span class="inline-flex items-center gap-1 text-[9px] font-semibold text-[#003E83] dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 px-1.5 py-0.5 rounded-full border border-blue-200/60 dark:border-blue-800/50">
+              <span>AI Grounded</span>
+            </span>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div
               v-for="(src, idx) in message.sources.slice(0, 2)"
               :key="idx"
-              class="bg-surface border border-line rounded-xl px-3 py-2.5 text-[13px]"
+              class="bg-slate-50/80 dark:bg-[#212121] border border-slate-200/90 dark:border-zinc-800 rounded-xl p-2.5 text-xs hover:border-[#003E83] dark:hover:border-blue-500 transition-colors shadow-2xs"
             >
-              <div class="flex items-baseline justify-between gap-2">
-                <h4 class="font-semibold text-ink truncate">
-                  {{ src.name || src.title || (isKhmer ? 'គោលដៅកម្ពុជា' : 'Cambodia destination') }}
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <h4 class="font-bold text-slate-900 dark:text-white text-xs truncate">
+                  {{ src.name || src.title || 'Cambodia Destination' }}
                 </h4>
-                <span v-if="src.category || src.type" class="text-[12px] text-muted shrink-0 capitalize">
+                <span
+                  v-if="src.category || src.type"
+                  class="bg-blue-50 dark:bg-blue-950/40 text-[#003E83] dark:text-blue-300 text-[9px] uppercase font-semibold px-1.5 py-0.5 rounded-md shrink-0 border border-blue-200/60 dark:border-blue-800/50"
+                >
                   {{ src.category || src.type }}
                 </span>
               </div>
-              <div v-if="src.location || src.province" class="flex items-center gap-1 text-[12px] text-muted mt-0.5">
-                <MapPin :size="12" class="text-mekong shrink-0" aria-hidden="true" />
+              <div v-if="src.location || src.province" class="flex items-center text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">
+                <MapPin :size="10" class="text-[#003E83] dark:text-[#2563eb] mr-1 shrink-0" />
                 <span class="truncate">{{ src.location || src.province }}</span>
               </div>
-              <div
-                v-if="src.google_maps_url || (src.website_links && src.website_links.length) || (src.picture_links && src.picture_links.length)"
-                class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-medium"
-              >
-                <a
-                  v-if="src.google_maps_url"
-                  :href="src.google_maps_url"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1 text-mekong hover:underline"
-                >
-                  {{ isKhmer ? 'ផែនទី' : 'Map' }}<ExternalLink :size="11" aria-hidden="true" />
-                </a>
+              <div v-if="src.google_maps_url || (src.website_links && src.website_links.length) || (src.picture_links && src.picture_links.length)" class="mt-1 pt-1 border-t border-slate-200/60 dark:border-zinc-800 flex flex-wrap items-center justify-end gap-2">
+                <!-- Website Links (Link Only) -->
                 <template v-if="src.website_links && src.website_links.length">
                   <a
                     v-for="(wlink, widx) in src.website_links.slice(0, 1)"
@@ -126,12 +133,15 @@
                     :href="wlink.url"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="inline-flex items-center gap-1 text-mekong hover:underline"
+                    class="inline-flex items-center gap-0.5 text-[9px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
                     :title="wlink.title"
                   >
-                    {{ isKhmer ? 'គេហទំព័រ' : 'Website' }}<ExternalLink :size="11" aria-hidden="true" />
+                    <span>{{ isKhmer ? 'គេហទំព័រ' : 'Website' }}</span>
+                    <ExternalLink :size="8" />
                   </a>
                 </template>
+
+                <!-- Picture Links (Link Only) -->
                 <template v-if="src.picture_links && src.picture_links.length">
                   <a
                     v-for="(plink, pidx) in src.picture_links.slice(0, 1)"
@@ -139,119 +149,151 @@
                     :href="plink.image_url"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="inline-flex items-center gap-1 text-mekong hover:underline"
+                    class="inline-flex items-center gap-0.5 text-[9px] font-bold text-amber-600 dark:text-amber-400 hover:underline"
                     :title="plink.caption"
                   >
-                    {{ isKhmer ? 'រូបភាព' : 'Photo' }}<ExternalLink :size="11" aria-hidden="true" />
+                    <ImageIcon :size="9" />
+                    <span>{{ isKhmer ? 'រូបភាព' : 'Photo' }}</span>
+                    <ExternalLink :size="8" />
                   </a>
                 </template>
+
+                <!-- Google Maps Link -->
+                <a
+                  v-if="src.google_maps_url"
+                  :href="src.google_maps_url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-0.5 text-[9px] font-bold text-[#003E83] dark:text-blue-400 hover:underline"
+                >
+                  <span>{{ isKhmer ? 'មើលផែនទី' : 'Maps' }}</span>
+                  <ExternalLink :size="8" />
+                </a>
               </div>
             </div>
           </div>
-        </section>
+        </div>
 
-        <!-- Follow-up questions (latest answer only) -->
-        <section
+        <!-- Contextual Suggested Topics Grid (Dynamic & Context-Aware) -->
+        <div
           v-if="!isUser && isLatest && currentSuggestions && currentSuggestions.length > 0"
-          class="mt-6"
-          :aria-label="isKhmer ? 'សំណួរបន្ទាប់' : 'Follow-up questions'"
+          class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 w-full"
         >
-          <div class="flex items-center justify-between gap-3 mb-2">
-            <p class="text-[13px] text-muted truncate">{{ displayTopicTitle }}</p>
+          <div class="flex items-center justify-between mb-2 px-1">
+            <span class="text-[11px] font-semibold text-slate-400 dark:text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
+              <Sparkles :size="12" class="text-amber-500" />
+              <span>{{ displayTopicTitle }}</span>
+            </span>
             <button
               type="button"
               @click.stop="refreshSuggestions"
               :disabled="isRefreshingSuggestions"
-              class="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-ink px-1.5 py-0.5 rounded-md transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+              class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-zinc-400 hover:text-[#003E83] dark:hover:text-blue-400 px-2 py-0.5 rounded-full hover:bg-slate-100 dark:hover:bg-zinc-800 transition-all cursor-pointer group active:scale-95 disabled:opacity-50"
+              :title="isKhmer ? 'ប្តូរសំណួរថ្មី' : 'Refresh questions'"
             >
-              <RotateCcw :size="13" :class="isRefreshingSuggestions ? 'animate-spin' : ''" aria-hidden="true" />
-              <span>{{ isKhmer ? 'សំណួរផ្សេងទៀត' : 'Other questions' }}</span>
+              <RotateCcw
+                :size="11"
+                :class="['transition-transform duration-500', isRefreshingSuggestions ? 'animate-spin text-[#003E83] dark:text-blue-400' : 'group-hover:-rotate-90']"
+              />
+              <span>{{ isKhmer ? (isRefreshingSuggestions ? 'កំពុងផ្ទុក...' : 'ប្តូរសំណួរ') : (isRefreshingSuggestions ? 'Refreshing...' : 'Refresh') }}</span>
             </button>
           </div>
 
-          <div :class="['flex flex-wrap gap-2 transition-opacity', isRefreshingSuggestions ? 'opacity-50 pointer-events-none' : '']">
+          <!-- Suggested Topic Cards Grid (2x2) -->
+          <div :class="['grid grid-cols-1 sm:grid-cols-2 gap-2 transition-opacity duration-200', isRefreshingSuggestions ? 'opacity-50 pointer-events-none' : 'opacity-100']">
             <button
               v-for="(card, cIdx) in currentSuggestions"
               :key="cIdx"
-              type="button"
               @click="$emit('select-suggestion', card.prompt || card.title)"
-              class="inline-flex items-center gap-2 max-w-full pl-2.5 pr-3.5 py-2 rounded-xl border border-line bg-surface text-[14px] leading-snug text-ink text-left hover:border-accent hover:text-accent transition-colors cursor-pointer"
+              class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#212121] border border-slate-200/90 dark:border-zinc-800 text-xs sm:text-[13px] text-slate-700 dark:text-slate-300 hover:border-[#003E83] dark:hover:border-blue-500 hover:text-[#003E83] dark:hover:text-blue-400 shadow-2xs hover:shadow-xs transition-all duration-200 active:scale-95 cursor-pointer text-left group"
             >
-              <component :is="card.icon" :size="15" class="text-mekong shrink-0" aria-hidden="true" />
-              <span class="min-w-0">{{ card.title }}</span>
+              <div class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-zinc-800 flex items-center justify-center shrink-0 text-[#003E83] dark:text-blue-400 group-hover:bg-blue-50 dark:group-hover:bg-blue-950/40 transition-colors">
+                <component :is="card.icon" :size="14" class="group-hover:scale-110 transition-transform duration-200" />
+              </div>
+              <span class="line-clamp-1 font-medium">{{ card.title }}</span>
             </button>
           </div>
-        </section>
+        </div>
       </div>
 
-      <!-- Actions on your message -->
+      <!-- User Message Actions Toolbar (Copy & Edit, as seen in Picture 1) -->
       <div
         v-if="isUser && !isEditing"
-        class="flex items-center justify-end gap-0.5 mt-1 text-muted opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+        class="flex items-center justify-end space-x-1.5 mt-1 px-1 text-slate-400 dark:text-zinc-400"
       >
+        <!-- Copy Button -->
         <button
-          type="button"
           @click="handleCopy"
-          class="flex items-center gap-1 p-1.5 rounded-md hover:text-ink hover:bg-sunken transition-colors cursor-pointer"
-          :aria-label="isKhmer ? 'ចម្លង' : 'Copy'"
-          :title="isKhmer ? 'ចម្លង' : 'Copy'"
+          class="flex items-center p-1 rounded-md hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer text-xs"
+          :title="copied ? (isKhmer ? 'បានចម្លង!' : 'Copied!') : (isKhmer ? 'ចម្លង' : 'Copy')"
         >
-          <Check v-if="copied" :size="14" class="text-mekong" />
-          <Copy v-else :size="14" />
-          <span v-if="copied" class="text-[12px] font-medium text-mekong">{{ isKhmer ? 'បានចម្លង' : 'Copied' }}</span>
+          <template v-if="copied">
+            <Check :size="13" class="text-blue-500 dark:text-blue-400" />
+            <span class="text-blue-600 dark:text-blue-400 text-[10px] font-semibold ml-1">
+              {{ isKhmer ? 'បានចម្លង' : 'Copied' }}
+            </span>
+          </template>
+          <Copy v-else :size="13" />
         </button>
+
+        <!-- Edit Button -->
         <button
-          type="button"
           @click="startEdit"
-          class="p-1.5 rounded-md hover:text-ink hover:bg-sunken transition-colors cursor-pointer"
-          :aria-label="isKhmer ? 'កែសារ' : 'Edit message'"
-          :title="isKhmer ? 'កែសារ' : 'Edit message'"
+          class="p-1 rounded-md hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer text-xs"
+          :title="isKhmer ? 'កែប្រែសារ' : 'Edit message'"
         >
-          <Pencil :size="14" />
+          <Pencil :size="13" />
         </button>
       </div>
 
-      <!-- Actions on an answer -->
-      <div v-if="!isUser && Boolean(textContent && textContent.trim())" class="flex items-center gap-0.5 mt-3 -ml-1.5 text-muted">
+      <!-- AI Message Actions Toolbar -->
+      <div v-if="!isUser && Boolean(textContent && textContent.trim())" class="flex items-center space-x-1 mt-1 text-slate-400 dark:text-slate-500">
         <button
-          type="button"
           @click="handleCopy"
-          class="flex items-center gap-1 p-1.5 rounded-md hover:text-ink hover:bg-sunken transition-colors cursor-pointer"
-          :aria-label="isKhmer ? 'ចម្លងចម្លើយ' : 'Copy answer'"
-          :title="isKhmer ? 'ចម្លងចម្លើយ' : 'Copy answer'"
+          class="flex items-center space-x-1 p-1 rounded-md hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer text-xs"
+          :title="copied ? 'Copied!' : 'Copy response'"
         >
-          <Check v-if="copied" :size="14" class="text-mekong" />
-          <Copy v-else :size="14" />
-          <span v-if="copied" class="text-[12px] font-medium text-mekong">{{ isKhmer ? 'បានចម្លង' : 'Copied' }}</span>
+          <template v-if="copied">
+            <Check :size="12" class="text-blue-500" />
+            <span class="text-blue-600 dark:text-blue-400 text-[10px] font-semibold">
+              {{ isKhmer ? 'បានចម្លង' : 'Copied' }}
+            </span>
+          </template>
+          <Copy v-else :size="12" />
         </button>
+
         <button
-          type="button"
           @click="$emit('regenerate')"
-          class="p-1.5 rounded-md hover:text-ink hover:bg-sunken transition-colors cursor-pointer"
-          :aria-label="isKhmer ? 'សួរម្តងទៀត' : 'Ask again'"
-          :title="isKhmer ? 'សួរម្តងទៀត' : 'Ask again'"
+          class="p-1 rounded-md hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          title="Regenerate response"
         >
-          <RotateCcw :size="14" />
+          <RotateCcw :size="12" />
         </button>
+
         <button
-          type="button"
           @click="handleFeedback('like')"
-          :aria-pressed="feedback === 'like'"
-          :class="['p-1.5 rounded-md transition-colors cursor-pointer', feedback === 'like' ? 'text-accent bg-accent/10' : 'hover:text-ink hover:bg-sunken']"
-          :aria-label="isKhmer ? 'ចម្លើយល្អ' : 'Good answer'"
-          :title="isKhmer ? 'ចម្លើយល្អ' : 'Good answer'"
+          :class="[
+            'p-1 rounded-md transition-colors cursor-pointer',
+            feedback === 'like'
+              ? 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40'
+              : 'hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+          ]"
+          title="Good response"
         >
-          <ThumbsUp :size="14" />
+          <ThumbsUp :size="12" />
         </button>
+
         <button
-          type="button"
           @click="handleFeedback('dislike')"
-          :aria-pressed="feedback === 'dislike'"
-          :class="['p-1.5 rounded-md transition-colors cursor-pointer', feedback === 'dislike' ? 'text-rose-600 dark:text-rose-400 bg-rose-500/10' : 'hover:text-ink hover:bg-sunken']"
-          :aria-label="isKhmer ? 'ចម្លើយមិនល្អ' : 'Bad answer'"
-          :title="isKhmer ? 'ចម្លើយមិនល្អ' : 'Bad answer'"
+          :class="[
+            'p-1 rounded-md transition-colors cursor-pointer',
+            feedback === 'dislike'
+              ? 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40'
+              : 'hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+          ]"
+          title="Poor response"
         >
-          <ThumbsDown :size="14" />
+          <ThumbsDown :size="12" />
         </button>
       </div>
 
@@ -263,7 +305,7 @@
 import { ref, computed, nextTick, watch, markRaw } from 'vue';
 import {
   Copy, Check, Pencil, MapPin, ThumbsUp, ThumbsDown, RotateCcw,
-  Image as ImageIcon, ExternalLink, Compass,
+  Image as ImageIcon, ExternalLink, Sparkles, Compass,
   Landmark, Utensils, Calendar, Palmtree, Coins, Sun,
   Code, Calculator, Languages, Briefcase, Building2, GraduationCap
 } from 'lucide-vue-next';
@@ -310,9 +352,6 @@ const hasSpecializedCard = computed(() => {
   );
 });
 
-// Something to show: text, or one of the special cards.
-const hasBody = computed(() => Boolean(textContent.value && textContent.value.trim()) || hasSpecializedCard.value);
-
 const enTopicsPool = [
   { id: 'angkor_wat', icon: markRaw(Landmark), title: 'Explore Angkor Wat & ancient temples', prompt: 'Tell me about the history, architecture, and sunrise spots at Angkor Wat.' },
   { id: 'itinerary', icon: markRaw(Calendar), title: '3-Day Siem Reap cultural itinerary', prompt: 'Create a 3-day Siem Reap cultural itinerary with top temples, costs, and tips.' },
@@ -347,7 +386,7 @@ const displayTopicTitle = computed(() => {
   if (props.message.topic && props.message.topic.trim()) {
     return props.message.topic.trim();
   }
-  return isKhmer.value ? 'សួរបន្តទៀត' : 'Keep exploring';
+  return isKhmer.value ? 'ប្រធានបទណែនាំបន្ត' : 'Suggested Topics';
 });
 
 const formatTopic = (item) => {
