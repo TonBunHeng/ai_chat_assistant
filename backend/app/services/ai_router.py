@@ -5,24 +5,24 @@ from app.services.claude_service import claude_service, ClaudeError
 # What to tell the user when Claude cannot answer, by ClaudeError.reason: (English, Khmer).
 ERROR_MESSAGES: Dict[str, tuple] = {
     "missing_key": (
-        "No Anthropic API key is set. Add ANTHROPIC_API_KEY to backend/.env and restart the server.",
-        "មិនទាន់មាន Anthropic API Key ទេ។ សូមបញ្ចូល ANTHROPIC_API_KEY ក្នុង backend/.env រួចចាប់ផ្តើមម៉ាស៊ីនមេឡើងវិញ។",
+        "No Anthropic API key is set on the server. Add `ANTHROPIC_API_KEY` to `backend/.env`, or to your host's environment variables (for example Vercel), then restart or redeploy.",
+        "ម៉ាស៊ីនមេមិនទាន់មាន Anthropic API Key ទេ។ សូមបញ្ចូល `ANTHROPIC_API_KEY` ក្នុង `backend/.env` ឬក្នុង Environment Variables របស់សេវា Hosting (ឧ. Vercel) រួចចាប់ផ្តើមឡើងវិញ ឬ Redeploy។",
     ),
     "invalid_key": (
-        "The Anthropic API key was rejected. Check ANTHROPIC_API_KEY in backend/.env.",
-        "Anthropic API Key ត្រូវបានបដិសេធ។ សូមពិនិត្យ ANTHROPIC_API_KEY ក្នុង backend/.env។",
+        "The Anthropic API key was rejected. Check `ANTHROPIC_API_KEY` on the server.",
+        "Anthropic API Key ត្រូវបានបដិសេធ។ សូមពិនិត្យ `ANTHROPIC_API_KEY` នៅលើម៉ាស៊ីនមេ។",
     ),
     "no_credits": (
         "The Anthropic account is out of API credits. Add credits under Plans & Billing at platform.claude.com, then try again.",
         "គណនី Anthropic អស់ក្រេឌីត API ហើយ។ សូមបញ្ចូលក្រេឌីតនៅ Plans & Billing លើ platform.claude.com រួចព្យាយាមម្តងទៀត។",
     ),
     "permission": (
-        "This API key isn't allowed to use the model {model}.",
-        "API Key នេះមិនមានសិទ្ធិប្រើម៉ូដែល {model} ទេ។",
+        "This API key isn't allowed to use the model `{model}`.",
+        "API Key នេះមិនមានសិទ្ធិប្រើម៉ូដែល `{model}` ទេ។",
     ),
     "model_not_found": (
-        "The model {model} wasn't found. Check CLAUDE_MODEL in backend/.env.",
-        "រកមិនឃើញម៉ូដែល {model} ទេ។ សូមពិនិត្យ CLAUDE_MODEL ក្នុង backend/.env។",
+        "The model `{model}` wasn't found. Check `CLAUDE_MODEL` on the server.",
+        "រកមិនឃើញម៉ូដែល `{model}` ទេ។ សូមពិនិត្យ `CLAUDE_MODEL` នៅលើម៉ាស៊ីនមេ។",
     ),
     "rate_limited": (
         "Too many requests to Claude right now. Wait a moment and try again.",

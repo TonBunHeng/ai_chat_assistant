@@ -229,22 +229,29 @@ export function parseInline(text) {
 
   let s = escapeHtml(text);
 
-  // Inline code: `code`
-  s = s.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-purple-600 dark:text-purple-400 font-mono text-[13px] border border-zinc-200 dark:border-zinc-700/60">$1</code>');
+  // Inline code: `code`. Set code spans aside so no other rule formats their contents.
+  const codeSpans = [];
+  s = s.replace(/`([^`]+)`/g, (_, code) => {
+    codeSpans.push(`<code class="px-1.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-purple-600 dark:text-purple-400 font-mono text-[13px] border border-zinc-200 dark:border-zinc-700/60">${code}</code>`);
+    return `\u0000${codeSpans.length - 1}\u0000`;
+  });
 
-  // Bold: **text** or __text__
+  // Bold: **text** or __text__ (underscores only at word edges, so snake_case stays as is)
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-zinc-900 dark:text-zinc-100">$1</strong>');
-  s = s.replace(/__([^_]+)__/g, '<strong class="font-semibold text-zinc-900 dark:text-zinc-100">$1</strong>');
+  s = s.replace(/(^|[^\p{L}\p{N}_])__([^_]+)__(?![\p{L}\p{N}_])/gu, '$1<strong class="font-semibold text-zinc-900 dark:text-zinc-100">$2</strong>');
 
-  // Italic: *text* or _text_
+  // Italic: *text* or _text_ (underscores only at word edges)
   s = s.replace(/\*([^*]+)\*/g, '<em class="italic text-zinc-800 dark:text-zinc-200">$1</em>');
-  s = s.replace(/_([^_]+)_/g, '<em class="italic text-zinc-800 dark:text-zinc-200">$1</em>');
+  s = s.replace(/(^|[^\p{L}\p{N}_])_([^_]+)_(?![\p{L}\p{N}_])/gu, '$1<em class="italic text-zinc-800 dark:text-zinc-200">$2</em>');
 
   // Strikethrough: ~~text~~
   s = s.replace(/~~([^~]+)~~/g, '<del class="line-through text-zinc-400">$1</del>');
 
   // Links: [text](url)
   s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:text-blue-700 dark:hover:text-blue-300 font-medium">$1</a>');
+
+  // Put the code spans back.
+  s = s.replace(/\u0000(\d+)\u0000/g, (_, i) => codeSpans[Number(i)]);
 
   return s;
 }
