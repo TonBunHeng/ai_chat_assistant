@@ -290,7 +290,10 @@ const startRename = (sess) => {
   editingSessionId.value = sess.session_id;
   editTitle.value = sess.title || '';
   nextTick(() => {
-    renameInputRef.value?.focus();
+    // Inside v-for, Vue collects the ref into an array.
+    const input = Array.isArray(renameInputRef.value) ? renameInputRef.value[0] : renameInputRef.value;
+    input?.focus();
+    input?.select();
   });
 };
 

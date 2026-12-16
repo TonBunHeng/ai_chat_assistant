@@ -589,3 +589,23 @@ def test_chat_uses_fake_gemini_not_real_api():
     assert FAKE_ANSWER_EN in en["data"]["answer"]
     km = client.post("/api/chat/stream", json={"message": "សូមសរសេរកំណាព្យខ្លីអំពីទន្លេមេគង្គ", "language": "km"})
     assert "ចម្លើយសាកល្បង" in km.text
+
+def test_gemini_json_gives_up_on_a_slow_model_quickly(monkeypatch):
+    """Suggestions use a short per-model timeout and move on to the next light model."""
+    import json, httpx
+    from app.core.config import settings
+    from app.services import gemini_service as gs
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "k")
+    monkeypatch.setattr(settings, "GEMINI_LIGHT_MODEL", "slow")
+    monkeypatch.setattr(settings, "GEMINI_MODEL", "fast")
+    seen = []
+
+    def handler(req):
+        model = req.url.path.split("/")[-1].split(":")[0]
+        seen.append((model, req.extensions["timeout"]["read"]))
+        if model == "slow":
+            raise httpx.ReadTimeout("timed out", request=req)
+        return httpx.Response(200, json=_answer(json.dumps({"topic": "t", "suggestions": ["a"]}), "fast"))
+
+    assert _fake_gemini(handler).generate_json("q", "sys", {"type": "object"}) == {"topic": "t", "suggestions": ["a"]}
+    assert seen == [("slow", gs.JSON_TIMEOUT_SECONDS), ("fast", gs.JSON_TIMEOUT_SECONDS)]

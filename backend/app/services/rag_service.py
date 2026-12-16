@@ -586,21 +586,8 @@ class RAGService:
         if full_text:
             memory_service.add_message(sid, "user", message, metadata={"intent": intent, "language": effective_lang})
             memory_service.add_message(sid, "assistant", full_text, metadata={"model": settings.effective_model})
-
-            try:
-                sugg_res = suggestion_service.generate_context_suggestions(
-                    message=message,
-                    answer=full_text,
-                    conversation_history=history,
-                    language=effective_lang,
-                    intent=intent,
-                    rag_sources=retrieved_sources
-                )
-                yield {
-                    "suggestions": sugg_res.get("suggestions", []),
-                    "topic": sugg_res.get("topic", "Suggested Topics")
-                }
-            except Exception:
-                pass
+        # Follow-up suggestions are not generated here: that is another model call,
+        # and the chat stays locked until the stream closes. The frontend asks
+        # POST /chat/suggestions in the background once the answer is done.
 
 rag_service = RAGService()

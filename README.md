@@ -1,12 +1,12 @@
 # AngkorVers AI - Tourism Information Service (Cambodia)
 
-An intelligent AI Tourism Information Service specialized in Cambodia tourism built with **FastAPI**, **RAG (Retrieval-Augmented Generation)**, **Google Gemini (`gemini-3.6-flash`)**, **SQLite**, and **Vue 3 + Vite**.
+An intelligent AI Tourism Information Service specialized in Cambodia tourism built with **FastAPI**, **RAG (Retrieval-Augmented Generation)**, **Google Gemini (`gemini-3.5-flash-lite`)**, **SQLite**, and **Vue 3 + Vite**.
 
 ---
 
 ## AI Model Details
 
-- **AI Model**: Gemini 3.6 Flash (`gemini-3.6-flash`) by default, via the Gemini API; configurable with `GEMINI_MODEL`, with automatic fallback to the models in `GEMINI_FALLBACK_MODELS`
+- **AI Model**: Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`) by default, via the Gemini API, chosen because it starts answering within a second or two; configurable with `GEMINI_MODEL`, with automatic fallback to the models in `GEMINI_FALLBACK_MODELS`
 - **Embedding & Semantic Matching**: RapidFuzz fuzzy scoring and high-dimensional semantic vector search over Cambodia tourism datasets
 - **Architecture**: Gemini answers, grounded in verified Cambodia tourism data
 
@@ -15,7 +15,7 @@ An intelligent AI Tourism Information Service specialized in Cambodia tourism bu
 ## Chatbot Operating Modes & Capabilities
 
 ### 1. AI Engine
-Every answer comes from **Google Gemini** (`gemini-3.6-flash` by default), combined with live tools (weather, currency, events, OpenStreetMap places) and the verified tourism dataset.
+Every answer comes from **Google Gemini** (`gemini-3.5-flash-lite` by default), combined with live tools (weather, currency, events, OpenStreetMap places) and the verified tourism dataset.
 
 ### 2. Language Modes
 - **Khmer Mode (ភាសាខ្មែរ)**: Automatic detection of Khmer script with strict 100% Khmer responses (no mixed English prose).
@@ -72,14 +72,15 @@ cp backend/.env.example backend/.env
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key_here
-# Optional: leave empty for the default (gemini-3.6-flash).
+# Optional: leave empty for the default (gemini-3.5-flash-lite, fast).
+# gemini-3.6-flash writes better answers but takes 25-35 s to start.
 GEMINI_MODEL=
 # Tried in order when the main model is out of quota or busy.
-GEMINI_FALLBACK_MODELS=gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest
+GEMINI_FALLBACK_MODELS=gemini-3.1-flash-lite,gemini-flash-lite-latest,gemini-3.6-flash
 GEMINI_THINKING_LEVEL=low
 ```
 
-If the main model is out of quota, busy or unavailable, the backend tries each model in `GEMINI_FALLBACK_MODELS` in turn. Follow-up suggestions use the lighter `GEMINI_LIGHT_MODEL` to save the main model's quota. If no model can answer, the chat shows a short message that says why (in English or Khmer).
+If the main model is out of quota, busy or unavailable, the backend tries each model in `GEMINI_FALLBACK_MODELS` in turn. Follow-up suggestions use `GEMINI_LIGHT_MODEL` (`gemini-3.1-flash-lite` by default), a different model so they don't spend the main model's daily quota, and they load after the answer so the chat never waits for them. If no model can answer, the chat shows a short message that says why (in English or Khmer).
 
 For a Vercel deployment, set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) in the backend project's environment variables.
 

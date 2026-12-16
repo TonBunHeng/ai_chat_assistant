@@ -16,6 +16,9 @@ INLINE_MEDIA_TYPES = {"application/pdf", "text/plain"}
 # has its own quota and its own load, so it may well answer.
 RETRY_ON_NEXT_MODEL = {"quota_exhausted", "rate_limited", "overloaded", "model_not_found", "timeout", "bad_request"}
 
+# Per-model limit for small structured-output calls such as follow-up suggestions.
+JSON_TIMEOUT_SECONDS = 10.0
+
 # finishReason values that mean Gemini withheld the answer.
 BLOCKED_FINISH_REASONS = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION", "IMAGE_SAFETY"}
 
@@ -149,9 +152,11 @@ class GeminiService:
         except ValueError:
             return response.text
 
-    def _generate_once(self, model: str, body: Dict[str, Any]) -> Dict[str, str]:
+    def _generate_once(self, model: str, body: Dict[str, Any], timeout: Optional[float] = None) -> Dict[str, str]:
+        # httpx uses the client's timeout when this is left out.
+        extra = {"timeout": httpx.Timeout(timeout, connect=10.0)} if timeout else {}
         try:
-            res = self._get_client().post(f"{API_BASE}/{model}:generateContent", headers=self._headers(), json=body)
+            res = self._get_client().post(f"{API_BASE}/{model}:generateContent", headers=self._headers(), json=body, **extra)
         except httpx.TimeoutException as e:
             raise GeminiError("timeout", str(e), model=model) from e
         except httpx.HTTPError as e:
@@ -196,13 +201,16 @@ class GeminiService:
         output_schema: Optional[Dict[str, Any]] = None,
         models: Optional[List[str]] = None,
         max_tokens: Optional[int] = None,
+        timeout: Optional[float] = None,
     ) -> Dict[str, str]:
-        """Return {'text': str, 'model': str}. Raise GeminiError if no model could answer."""
+        """Return {'text': str, 'model': str}. Raise GeminiError if no model could answer.
+        `timeout` is seconds per model; default GEMINI_TIMEOUT_SECONDS."""
         return self._run_with_fallback(
             models or settings.model_chain,
             lambda model: self._generate_once(
                 model,
                 self._request_body(model, prompt, system_instruction, attachments, max_tokens, output_schema),
+                timeout,
             ),
         )
 
@@ -278,14 +286,16 @@ class GeminiService:
         schema: Dict[str, Any],
     ) -> Optional[Dict[str, Any]]:
         """Return a dict that matches `schema`, using structured output, or None on failure.
-        Runs on the light model chain so it doesn't spend the main model's quota."""
+        Runs on the light model chain so it doesn't spend the main model's quota. These are
+        small side jobs, so a slow model is dropped quickly: at most 3 models, 10 s each."""
         try:
             res = self.generate_with_model(
                 prompt,
                 system_instruction,
                 output_schema=schema,
-                models=settings.light_model_chain,
+                models=settings.light_model_chain[:3],
                 max_tokens=1024,
+                timeout=JSON_TIMEOUT_SECONDS,
             )
         except GeminiError:
             return None

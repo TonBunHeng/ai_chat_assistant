@@ -5,11 +5,14 @@ from pydantic import field_validator
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_BACKEND_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "../.."))
-DEFAULT_GEMINI_MODEL = "gemini-3.6-flash"
+# Lite models start writing within a second or two; gemini-3.6-flash thinks
+# for 25-35 seconds first, so it is only a last-resort fallback.
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 # Tried in order when the model before it is out of quota, busy or gone.
-DEFAULT_GEMINI_FALLBACK_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest"
-# Fast, cheap model for small side jobs such as follow-up suggestions.
-DEFAULT_GEMINI_LIGHT_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_GEMINI_FALLBACK_MODELS = "gemini-3.1-flash-lite,gemini-flash-lite-latest,gemini-3.6-flash"
+# Fast model for small side jobs such as follow-up suggestions. A different
+# model from the main one, so they draw on separate daily quotas.
+DEFAULT_GEMINI_LIGHT_MODEL = "gemini-3.1-flash-lite"
 
 
 def _split_models(value: str) -> List[str]:
@@ -27,7 +30,7 @@ class Settings(BaseSettings):
     GEMINI_LIGHT_MODEL: str = ""  # empty -> DEFAULT_GEMINI_LIGHT_MODEL
     GEMINI_THINKING_LEVEL: str = "low"  # minimal | low | medium | high; empty -> model default
     GEMINI_MAX_TOKENS: int = 8192
-    GEMINI_TIMEOUT_SECONDS: int = 60
+    GEMINI_TIMEOUT_SECONDS: int = 30  # per model, before moving to the next
 
     # External APIs
     WEATHER_API_KEY: str = ""
