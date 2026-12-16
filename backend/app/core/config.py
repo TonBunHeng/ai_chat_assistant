@@ -5,7 +5,7 @@ from pydantic import field_validator
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_BACKEND_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "../.."))
-DEFAULT_CLAUDE_MODEL = "claude-opus-5-5"
+DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5"
 
 class Settings(BaseSettings):
     # Application Info
