@@ -73,7 +73,7 @@ class AIService:
         """
         Generate grounded, strictly bilingual AI response:
         1. Assembles structured ground truth prompts with real-time & RAG context.
-        2. Routes to AI Router (Claude -> grounded dataset fallback).
+        2. Routes to AI Router (Gemini, with model fallback).
         3. Validates language and content via ResponseValidationService.
         4. Calculates multi-factor confidence via ConfidenceService.
         """
@@ -127,7 +127,7 @@ class AIService:
 
         return {
             "answer": final_answer,
-            "provider": route_result.get("provider", "anthropic"),
+            "provider": route_result.get("provider", "gemini"),
             "model": route_result["model"],
             "confidence": conf_eval["overall_score"],
             "confidence_level": conf_eval["level"],

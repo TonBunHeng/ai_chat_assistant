@@ -75,41 +75,147 @@ def test_session_rename_and_search():
     # Cleanup
     memory_service.delete_session(test_sid)
 
-def test_claude_model_setting():
-    """CLAUDE_MODEL from .env wins; empty falls back to the default model."""
-    from app.core.config import Settings, DEFAULT_CLAUDE_MODEL
-    assert Settings(_env_file=None, CLAUDE_MODEL="").effective_model == DEFAULT_CLAUDE_MODEL
-    assert Settings(_env_file=None, CLAUDE_MODEL="claude-sonnet-5-5").effective_model == "claude-sonnet-5-5"
+def test_gemini_model_setting():
+    """GEMINI_MODEL from .env wins; empty falls back to the default; the chain has no repeats."""
+    from app.core.config import Settings, DEFAULT_GEMINI_MODEL, DEFAULT_GEMINI_LIGHT_MODEL
+    assert Settings(_env_file=None, GEMINI_MODEL="").effective_model == DEFAULT_GEMINI_MODEL
+    s = Settings(_env_file=None, GEMINI_MODEL="gemini-x", GEMINI_FALLBACK_MODELS=" gemini-y, gemini-x ,,gemini-z")
+    assert s.model_chain == ["gemini-x", "gemini-y", "gemini-z"]
+    assert Settings(_env_file=None, GEMINI_FALLBACK_MODELS="").model_chain == [DEFAULT_GEMINI_MODEL]
+    assert s.light_model_chain[0] == DEFAULT_GEMINI_LIGHT_MODEL
 
-def test_claude_request_shape():
-    """Attachments become Claude image/document blocks; fallbacks are on except for Haiku."""
-    from app.services.claude_service import ClaudeService, FALLBACK_BETA
-    from app.core.config import settings
-    svc = ClaudeService()
-    params = svc._request_params(
-        "What is this temple?", "sys",
+def test_gemini_request_shape():
+    """Attachments become inlineData parts; thinkingLevel is sent only to Gemini 3+ models."""
+    from app.services.gemini_service import GeminiService
+    svc = GeminiService()
+    body = svc._request_body(
+        "gemini-3.6-flash", "What is this temple?", "sys",
         attachments=[{"type": "image/png", "data": "data:image/png;base64,AAAA"},
                      {"type": "application/pdf", "data": "BBBB"},
-                     {"type": "text/csv", "data": "CCCC"}],
+                     {"type": "application/zip", "data": "CCCC"}],
     )
-    content = params["messages"][0]["content"]
-    assert content[0] == {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "AAAA"}}
-    assert content[1]["type"] == "document"
-    assert content[-1] == {"type": "text", "text": "What is this temple?"}
-    assert len(content) == 3  # unsupported csv skipped
-    assert "temperature" not in params
-    assert params["fallbacks"] == "default" and params["betas"] == [FALLBACK_BETA]
-    original = settings.CLAUDE_MODEL
+    parts = body["contents"][0]["parts"]
+    assert parts[0] == {"inlineData": {"mimeType": "image/png", "data": "AAAA"}}
+    assert parts[1]["inlineData"]["mimeType"] == "application/pdf"
+    assert parts[-1] == {"text": "What is this temple?"}
+    assert len(parts) == 3  # unsupported zip skipped
+    assert body["systemInstruction"] == {"parts": [{"text": "sys"}]}
+    assert "thinkingConfig" in body["generationConfig"]
+    assert "thinkingConfig" not in svc._request_body("gemini-2.5-flash", "hi", "sys", None)["generationConfig"]
+    schema = {"type": "object"}
+    cfg = svc._request_body("gemini-3.6-flash", "hi", "sys", None, output_schema=schema)["generationConfig"]
+    assert cfg["responseMimeType"] == "application/json" and cfg["responseJsonSchema"] == schema
+
+
+def _fake_gemini(handler):
+    """A GeminiService whose HTTP calls go to `handler` instead of Google."""
+    import httpx
+    from app.services.gemini_service import GeminiService
+    svc = GeminiService()
+    svc._client = httpx.Client(transport=httpx.MockTransport(handler))
+    return svc
+
+
+def _answer(text, model):
+    return {"candidates": [{"content": {"parts": [{"text": "thinking...", "thought": True}, {"text": text}]},
+                            "finishReason": "STOP"}], "modelVersion": model}
+
+
+def _quota_error():
+    return {"error": {"code": 429, "message": "quota", "details": [
+        {"@type": "type.googleapis.com/google.rpc.QuotaFailure",
+         "violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}
+
+
+def test_gemini_falls_back_to_next_model(monkeypatch):
+    """Out-of-quota and busy models are skipped; thought parts are dropped; the key goes in a header."""
+    import httpx
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "AQ.test-key")
+    monkeypatch.setattr(settings, "GEMINI_MODEL", "m1")
+    monkeypatch.setattr(settings, "GEMINI_FALLBACK_MODELS", "m2,m3")
+    seen = []
+
+    def handler(req: httpx.Request):
+        assert req.headers["x-goog-api-key"] == "AQ.test-key" and "key=" not in str(req.url)
+        model = req.url.path.split("/")[-1].split(":")[0]
+        seen.append(model)
+        if model == "m1":
+            return httpx.Response(429, json=_quota_error())
+        if model == "m2":
+            return httpx.Response(503, json={"error": {"code": 503, "message": "high demand"}})
+        return httpx.Response(200, json=_answer("Angkor Wat", "m3-001"))
+
+    res = _fake_gemini(handler).generate_with_model("q", "sys")
+    assert res == {"text": "Angkor Wat", "model": "m3-001"}
+    assert seen == ["m1", "m2", "m3"]
+
+
+def test_gemini_stops_on_bad_key(monkeypatch):
+    """A rejected key is not retried on other models, and the user gets a notice that says why."""
+    import httpx
+    from app.core.config import settings
+    from app.services.gemini_service import GeminiError
+    from app.services.ai_router import error_message
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "bad")
+    monkeypatch.setattr(settings, "GEMINI_FALLBACK_MODELS", "m2")
+    calls = []
+
+    def handler(req):
+        calls.append(req)
+        return httpx.Response(400, json={"error": {"code": 400, "message": "API key not valid.",
+                                                   "details": [{"reason": "API_KEY_INVALID"}]}})
+
     try:
-        settings.CLAUDE_MODEL = "claude-haiku-5-5"
-        assert "fallbacks" not in svc._request_params("hi", "sys")
-    finally:
-        settings.CLAUDE_MODEL = original
+        _fake_gemini(handler).generate_with_model("q", "sys")
+        assert False, "expected GeminiError"
+    except GeminiError as e:
+        assert e.reason == "invalid_key"
+        assert "GEMINI_API_KEY" in error_message(e, is_km=False)
+    assert len(calls) == 1
+
+
+def test_gemini_stream_falls_back_then_streams(monkeypatch):
+    """Streaming moves to the next model if the first fails before any text."""
+    import json, httpx
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "k")
+    monkeypatch.setattr(settings, "GEMINI_MODEL", "m1")
+    monkeypatch.setattr(settings, "GEMINI_FALLBACK_MODELS", "m2")
+
+    def handler(req):
+        if "/m1:" in req.url.path:
+            return httpx.Response(429, json=_quota_error())
+        assert req.url.params["alt"] == "sse"
+        sse = "".join(f"data: {json.dumps(_answer(t, 'm2'))}\r\n\r\n" for t in ["សួស្តី", " Angkor"])
+        return httpx.Response(200, content=sse.encode("utf-8"), headers={"content-type": "text/event-stream"})
+
+    assert "".join(_fake_gemini(handler).generate_stream("q", "sys")) == "សួស្តី Angkor"
+
+
+def test_gemini_blocked_and_missing_key(monkeypatch):
+    import httpx
+    from app.core.config import settings
+    from app.services.gemini_service import GeminiError
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "k")
+    svc = _fake_gemini(lambda req: httpx.Response(200, json={"promptFeedback": {"blockReason": "SAFETY"}}))
+    try:
+        svc.generate_with_model("q", "sys", models=["m1"])
+        assert False, "expected GeminiError"
+    except GeminiError as e:
+        assert e.reason == "blocked"
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "  ")
+    try:
+        svc.generate_with_model("q", "sys")
+        assert False, "expected GeminiError"
+    except GeminiError as e:
+        assert e.reason == "missing_key"
+
 
 def test_api_keys_are_masked_in_logs():
     from app.core.security import security_service
-    out = security_service.sanitize_sensitive_data("auth failed for sk-ant-api03-abcDEF_123-xyz")
-    assert "abcDEF" not in out and "sk-ant-***REDACTED***" in out
+    out = security_service.sanitize_sensitive_data("auth failed for AQ.Ab8RN6abcDEF_123-xyz456789012 and AIza" + "x" * 35)
+    assert "abcDEF" not in out and "AQ.***REDACTED***" in out and "AIza***REDACTED***" in out
 
 def test_api_chat_stream_and_sessions():
     """Verify streaming endpoint, session rename, and search over HTTP API."""

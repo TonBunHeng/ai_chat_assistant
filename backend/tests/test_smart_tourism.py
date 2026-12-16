@@ -230,8 +230,8 @@ def test_route_shadowing_and_bug_fixes():
     vec2 = embedding_service.encode("Angkor Wat temple Siem Reap")
     assert (vec1 == vec2).all()
 
-def test_health_and_status_report_claude():
-    """Health and status endpoints report Claude as the only AI provider."""
+def test_health_and_status_report_gemini():
+    """Health and status endpoints report Gemini as the only AI provider."""
     from fastapi.testclient import TestClient
     from app.main import app
 
@@ -239,9 +239,9 @@ def test_health_and_status_report_claude():
 
     health_resp = client.get("/health")
     assert health_resp.status_code == 200
-    assert "claude_available" in health_resp.json()
+    assert "gemini_available" in health_resp.json()
 
     status_resp = client.get("/api/system/status")
     assert status_resp.status_code == 200
-    assert list(status_resp.json()["providers"]) == ["claude"]
+    assert list(status_resp.json()["providers"]) == ["gemini"]
 

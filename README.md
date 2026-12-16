@@ -1,21 +1,21 @@
 # AngkorVers AI - Tourism Information Service (Cambodia)
 
-An intelligent AI Tourism Information Service specialized in Cambodia tourism built with **FastAPI**, **RAG (Retrieval-Augmented Generation)**, **Anthropic Claude (`claude-sonnet-5-5`)**, **SQLite**, and **Vue 3 + Vite**.
+An intelligent AI Tourism Information Service specialized in Cambodia tourism built with **FastAPI**, **RAG (Retrieval-Augmented Generation)**, **Google Gemini (`gemini-3.6-flash`)**, **SQLite**, and **Vue 3 + Vite**.
 
 ---
 
 ## AI Model Details
 
-- **AI Model**: Claude Sonnet 5.5 (`claude-sonnet-5-5`) by default, via the Anthropic API; configurable with `CLAUDE_MODEL`
+- **AI Model**: Gemini 3.6 Flash (`gemini-3.6-flash`) by default, via the Gemini API; configurable with `GEMINI_MODEL`, with automatic fallback to the models in `GEMINI_FALLBACK_MODELS`
 - **Embedding & Semantic Matching**: RapidFuzz fuzzy scoring and high-dimensional semantic vector search over Cambodia tourism datasets
-- **Architecture**: Claude answers, grounded in verified Cambodia tourism data
+- **Architecture**: Gemini answers, grounded in verified Cambodia tourism data
 
 ---
 
 ## Chatbot Operating Modes & Capabilities
 
 ### 1. AI Engine
-Every answer comes from **Anthropic Claude** (`claude-sonnet-5-5` by default), combined with live tools (weather, currency, events, OpenStreetMap places) and the verified tourism dataset.
+Every answer comes from **Google Gemini** (`gemini-3.6-flash` by default), combined with live tools (weather, currency, events, OpenStreetMap places) and the verified tourism dataset.
 
 ### 2. Language Modes
 - **Khmer Mode (ភាសាខ្មែរ)**: Automatic detection of Khmer script with strict 100% Khmer responses (no mixed English prose).
@@ -41,13 +41,13 @@ Every answer comes from **Anthropic Claude** (`claude-sonnet-5-5` by default), c
 ### System Prerequisites
 - **Node.js**: v20.19 or v22.12+ (required by Vite 8)
 - **Python**: v3.9.0 or higher
-- **Anthropic API key**: create one in the [Claude Console](https://platform.claude.com/settings/keys) (the account needs credit)
+- **Gemini API key**: create one in [Google AI Studio](https://aistudio.google.com/apikey). Free-tier keys allow about 20 requests per model per day; turn on billing for higher limits.
 
 ### Key Python Packages (`backend/requirements.txt`)
 - `fastapi` & `uvicorn[standard]` (REST API Web Framework)
 - `pydantic` & `pydantic-settings` (Data Validation & Environment Management)
 - `python-dotenv` (Environment Variables)
-- `anthropic` (official Claude SDK) & `requests` (weather, currency and places APIs)
+- `httpx` (Gemini REST API) & `requests` (weather, currency and places APIs)
 - `rapidfuzz` & `numpy` (RAG Vector Search & Semantic Similarity)
 - `pytest` & `httpx` (Automated Test Suite)
 
@@ -64,23 +64,24 @@ Every answer comes from **Anthropic Claude** (`claude-sonnet-5-5` by default), c
 
 ### Step 1: Configure Environment Variables
 
-Copy the example file and add your Anthropic API key:
+Copy the example file and add your Gemini API key:
 
 ```bash
 cp backend/.env.example backend/.env
 ```
 
 ```env
-ANTHROPIC_API_KEY=your_anthropic_api_key_here
-# Optional: leave empty for the default (claude-sonnet-5-5).
-# claude-opus-5-5 is the most capable (costs more); claude-haiku-5-5 is cheapest and fastest.
-CLAUDE_MODEL=
-CLAUDE_EFFORT=medium
+GEMINI_API_KEY=your_gemini_api_key_here
+# Optional: leave empty for the default (gemini-3.6-flash).
+GEMINI_MODEL=
+# Tried in order when the main model is out of quota or busy.
+GEMINI_FALLBACK_MODELS=gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest
+GEMINI_THINKING_LEVEL=low
 ```
 
-If Claude declines a request, the API automatically retries it on a fallback model (server-side fallback). If Claude can't be reached, the chat shows a short error message.
+If the main model is out of quota, busy or unavailable, the backend tries each model in `GEMINI_FALLBACK_MODELS` in turn. Follow-up suggestions use the lighter `GEMINI_LIGHT_MODEL` to save the main model's quota. If no model can answer, the chat shows a short message that says why (in English or Khmer).
 
-For a Vercel deployment, set `ANTHROPIC_API_KEY` (and optionally `CLAUDE_MODEL`) in the backend project's environment variables.
+For a Vercel deployment, set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) in the backend project's environment variables.
 
 ---
 

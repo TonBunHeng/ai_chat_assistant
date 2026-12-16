@@ -3,7 +3,7 @@ import json
 from typing import List, Dict, Any, Optional
 from app.core.config import settings
 from app.services.intent_service import intent_service
-from app.services.claude_service import claude_service
+from app.services.gemini_service import gemini_service
 
 SUGGESTION_SCHEMA = {
     "type": "object",
@@ -64,10 +64,10 @@ class SuggestionService:
             det = intent_service.detect_intent(user_msg, hist)
             intent = det.get("intent", "general_qa")
 
-        # 1. Ask Claude for context-aware tourism follow-ups if available
-        if claude_service.is_available() and len(user_msg) > 3:
+        # 1. Ask Gemini for context-aware tourism follow-ups if available
+        if gemini_service.is_available() and len(user_msg) > 3:
             try:
-                ai_suggestions = self._generate_with_claude(
+                ai_suggestions = self._generate_with_gemini(
                     user_msg=user_msg,
                     ai_ans=ai_ans,
                     history=hist,
@@ -93,7 +93,7 @@ class SuggestionService:
         )
         return fallback_res
 
-    def _generate_with_claude(
+    def _generate_with_gemini(
         self,
         user_msg: str,
         ai_ans: str,
@@ -103,7 +103,7 @@ class SuggestionService:
         exclude: set,
         refresh: bool = False
     ) -> Optional[Dict[str, Any]]:
-        """Query Claude with a strict JSON schema to generate 4 follow-up suggestions focused 100% on Cambodia tourism."""
+        """Query Gemini with a strict JSON schema to generate 4 follow-up suggestions focused 100% on Cambodia tourism."""
         prompt = (
             f"You are the Suggestion Engine for AngkorVers AI.\n"
             f"Your focus is 100% on tourism, travel, destinations, cultural heritage, itineraries, and authentic experiences in Cambodia.\n"
@@ -122,7 +122,7 @@ class SuggestionService:
         if refresh:
             prompt += f"Note: Generate alternative fresh follow-ups different from: {list(exclude)[:6]}.\n"
 
-        parsed = claude_service.generate_json(
+        parsed = gemini_service.generate_json(
             prompt=prompt,
             system_instruction="You write follow-up question suggestions for a Cambodia travel assistant.",
             schema=SUGGESTION_SCHEMA,

@@ -45,7 +45,7 @@ class ConfidenceService:
         else:
             tool_score = 0.75
 
-        # Provider score (Claude)
+        # Provider score (Gemini)
         provider_score = 0.95
 
         overall = (

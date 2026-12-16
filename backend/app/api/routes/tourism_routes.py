@@ -200,16 +200,17 @@ async def get_transport_options(
 @router.get("/system/status")
 @router.get("/ai/status")
 async def get_ai_system_status():
-    """Check availability of the AI model (Claude) and data sources."""
-    has_key = bool(settings.ANTHROPIC_API_KEY.strip())
+    """Check availability of the AI model (Gemini) and data sources."""
+    has_key = bool(settings.GEMINI_API_KEY.strip())
     
     return {
         "success": True,
         "system": "Angkor Verse AI",
         "providers": {
-            "claude": {
-                "provider": "Anthropic Claude",
+            "gemini": {
+                "provider": "Google Gemini",
                 "model": settings.effective_model,
+                "fallback_models": settings.model_chain[1:],
                 "configured": has_key,
                 "status": "ready" if has_key else "missing_api_key"
             }

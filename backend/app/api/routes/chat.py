@@ -258,7 +258,7 @@ def send_chat_message_to_session(session_id: str, payload: TourismChatMessageReq
                 "sender_type": "ai",
                 "message_text": result.get("answer", ""),
                 "answer": result.get("answer", ""),
-                "provider": result.get("provider", "anthropic"),
+                "provider": result.get("provider", "gemini"),
                 "intent": result.get("intent", "general_qa"),
                 "confidence": result.get("confidence", 0.95),
                 "sources": result.get("sources", []),

@@ -15,7 +15,7 @@ class ChatResponseData(BaseModel):
     request_id: Optional[str] = None
     session_id: Optional[str] = None
     language: str = "en"
-    provider: str = "anthropic"
+    provider: str = "gemini"
     intent: str = "general_qa"
     confidence: float = 0.95
     message: str = ""
@@ -41,7 +41,7 @@ class StandardResponse(BaseModel, Generic[T]):
     request_id: Optional[str] = None
     session_id: Optional[str] = None
     language: Optional[str] = "en"
-    provider: Optional[str] = "anthropic"
+    provider: Optional[str] = "gemini"
     intent: Optional[str] = "general_qa"
     confidence: Optional[float] = 0.95
     message: str = "Operation successful."

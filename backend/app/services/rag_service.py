@@ -34,7 +34,7 @@ class RAGService:
         3. Intent Detection & Entity Extraction
         4. Smart Intent-Driven Tool Execution
         5. Grounded RAG Retrieval (all-MiniLM / Vector cosine + fuzzy)
-        6. AI Router Execution (Claude -> grounded dataset fallback)
+        6. AI Router Execution (Gemini, with model fallback)
         7. Response Validation & Multi-Factor Confidence Scoring
         8. Standard JSON Payload Formulation (React Cards & Android XML)
         9. Structured Observability Logging
@@ -331,7 +331,7 @@ class RAGService:
                      "How can I help you today?"
             )
             ai_meta = {
-                "provider": "anthropic",
+                "provider": "gemini",
                 "model": settings.effective_model,
                 "confidence": 0.98,
                 "fallback_used": False,
@@ -420,7 +420,7 @@ class RAGService:
             session_id=sid,
             intent=intent,
             language=effective_lang,
-            provider=ai_meta.get("provider", "anthropic"),
+            provider=ai_meta.get("provider", "gemini"),
             latency_ms=latency_ms,
             confidence=ai_meta.get("confidence", 0.95),
             fallback_used=ai_meta.get("fallback_used", False)
@@ -431,7 +431,7 @@ class RAGService:
             "request_id": request_id,
             "session_id": sid,
             "language": effective_lang,
-            "provider": ai_meta.get("provider", "anthropic"),
+            "provider": ai_meta.get("provider", "gemini"),
             "intent": intent,
             "confidence": ai_meta.get("confidence", 0.95),
             "message": answer,

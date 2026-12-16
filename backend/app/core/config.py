@@ -5,19 +5,29 @@ from pydantic import field_validator
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_BACKEND_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "../.."))
-DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5"
+DEFAULT_GEMINI_MODEL = "gemini-3.6-flash"
+# Tried in order when the model before it is out of quota, busy or gone.
+DEFAULT_GEMINI_FALLBACK_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest"
+# Fast, cheap model for small side jobs such as follow-up suggestions.
+DEFAULT_GEMINI_LIGHT_MODEL = "gemini-3.5-flash-lite"
+
+
+def _split_models(value: str) -> List[str]:
+    return [m.strip() for m in (value or "").split(",") if m.strip()]
 
 class Settings(BaseSettings):
     # Application Info
     APP_NAME: str = "Angkor Verse AI"
     APP_VERSION: str = "2.0.0"
     
-    # Anthropic Claude (the only AI provider)
-    ANTHROPIC_API_KEY: str = ""
-    CLAUDE_MODEL: str = ""  # empty -> DEFAULT_CLAUDE_MODEL
-    CLAUDE_EFFORT: str = "medium"  # low | medium | high | xhigh | max
-    CLAUDE_MAX_TOKENS: int = 16000
-    CLAUDE_TIMEOUT_SECONDS: int = 120
+    # Google Gemini (the only AI provider)
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = ""  # empty -> DEFAULT_GEMINI_MODEL
+    GEMINI_FALLBACK_MODELS: str = DEFAULT_GEMINI_FALLBACK_MODELS  # comma-separated; empty -> no fallback
+    GEMINI_LIGHT_MODEL: str = ""  # empty -> DEFAULT_GEMINI_LIGHT_MODEL
+    GEMINI_THINKING_LEVEL: str = "low"  # minimal | low | medium | high; empty -> model default
+    GEMINI_MAX_TOKENS: int = 8192
+    GEMINI_TIMEOUT_SECONDS: int = 60
 
     # External APIs
     WEATHER_API_KEY: str = ""
@@ -119,6 +129,17 @@ class Settings(BaseSettings):
 
     @property
     def effective_model(self) -> str:
-        return (self.CLAUDE_MODEL or DEFAULT_CLAUDE_MODEL).strip()
+        return (self.GEMINI_MODEL or DEFAULT_GEMINI_MODEL).strip()
+
+    @property
+    def model_chain(self) -> List[str]:
+        """The main model, then each fallback model, without repeats."""
+        return list(dict.fromkeys([self.effective_model, *_split_models(self.GEMINI_FALLBACK_MODELS)]))
+
+    @property
+    def light_model_chain(self) -> List[str]:
+        """The light model first, then the main chain, without repeats."""
+        light = (self.GEMINI_LIGHT_MODEL or DEFAULT_GEMINI_LIGHT_MODEL).strip()
+        return list(dict.fromkeys([light, *self.model_chain]))
 
 settings = Settings()
