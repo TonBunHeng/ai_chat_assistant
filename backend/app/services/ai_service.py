@@ -101,7 +101,8 @@ class AIService:
             local_knowledge_sufficient=bool(is_matched and context),
             raw_message=message,
             context_snippet=context or real_time_data_text,
-            attachments=attachments
+            attachments=attachments,
+            language="km" if is_km else "en"
         )
 
         raw_answer = route_result["answer"]
@@ -169,7 +170,8 @@ class AIService:
             intent=intent,
             raw_message=message,
             context_snippet=context or real_time_data_text,
-            attachments=attachments
+            attachments=attachments,
+            language="km" if is_km else "en"
         )
 
 ai_service = AIService()
