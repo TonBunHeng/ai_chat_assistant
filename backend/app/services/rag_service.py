@@ -34,7 +34,7 @@ class RAGService:
         3. Intent Detection & Entity Extraction
         4. Smart Intent-Driven Tool Execution
         5. Grounded RAG Retrieval (all-MiniLM / Vector cosine + fuzzy)
-        6. AI Router Execution (Gemini -> Ollama -> Fallback Engine)
+        6. AI Router Execution (Claude -> grounded dataset fallback)
         7. Response Validation & Multi-Factor Confidence Scoring
         8. Standard JSON Payload Formulation (React Cards & Android XML)
         9. Structured Observability Logging
@@ -314,7 +314,6 @@ class RAGService:
             data_type = "conversation_summary"
             data_content = summary_info
             ai_meta = {
-                "mode": "online",
                 "provider": "conversation_memory",
                 "model": "system_memory",
                 "confidence": 1.0,
@@ -332,9 +331,8 @@ class RAGService:
                      "How can I help you today?"
             )
             ai_meta = {
-                "mode": "online",
-                "provider": "gemini",
-                "model": settings.effective_online_model,
+                "provider": "anthropic",
+                "model": settings.effective_model,
                 "confidence": 0.98,
                 "fallback_used": False,
                 "data_sources": ["system_greeting"]
@@ -356,7 +354,6 @@ class RAGService:
                 answer = f"🕒 The current time in Cambodia (Indochina Time, UTC+7) is **{time_12h}** ({time_24h}), **{date_en}**."
                 
             ai_meta = {
-                "mode": "online",
                 "provider": "system_clock",
                 "model": "system_realtime",
                 "confidence": 1.0,
@@ -375,7 +372,6 @@ class RAGService:
                     "I provide comprehensive assistance across software engineering, mathematics, sciences, translation, and business, while holding authoritative specialization in Cambodia's 25 administrative divisions, cultural heritage, history, and travel."
                 )
             ai_meta = {
-                "mode": "online",
                 "provider": "system_identity",
                 "model": "system_core",
                 "confidence": 1.0,
@@ -400,7 +396,7 @@ class RAGService:
 
         # 9. Save Conversation Memory
         memory_service.add_message(sid, "user", message, metadata={"intent": intent, "language": effective_lang})
-        memory_service.add_message(sid, "assistant", answer, metadata={"mode": ai_meta.get("mode"), "model": ai_meta.get("model")})
+        memory_service.add_message(sid, "assistant", answer, metadata={"model": ai_meta.get("model")})
 
         # 10. Generate Contextual Suggestions
         suggestion_res = suggestion_service.generate_context_suggestions(
@@ -424,8 +420,7 @@ class RAGService:
             session_id=sid,
             intent=intent,
             language=effective_lang,
-            provider=ai_meta.get("provider", "gemini"),
-            mode=ai_meta.get("mode", "online"),
+            provider=ai_meta.get("provider", "anthropic"),
             latency_ms=latency_ms,
             confidence=ai_meta.get("confidence", 0.95),
             fallback_used=ai_meta.get("fallback_used", False)
@@ -436,13 +431,12 @@ class RAGService:
             "request_id": request_id,
             "session_id": sid,
             "language": effective_lang,
-            "mode": ai_meta.get("mode", "online"),
-            "provider": ai_meta.get("provider", "gemini"),
+            "provider": ai_meta.get("provider", "anthropic"),
             "intent": intent,
             "confidence": ai_meta.get("confidence", 0.95),
             "message": answer,
             "answer": answer,  # React compatibility field
-            "model": ai_meta.get("model", settings.effective_online_model),
+            "model": ai_meta.get("model", settings.effective_model),
             "topic": topic,
             "data": {
                 "type": data_type,
@@ -591,7 +585,7 @@ class RAGService:
         full_text = "".join(full_chunks).strip()
         if full_text:
             memory_service.add_message(sid, "user", message, metadata={"intent": intent, "language": effective_lang})
-            memory_service.add_message(sid, "assistant", full_text, metadata={"mode": "online", "model": settings.effective_online_model})
+            memory_service.add_message(sid, "assistant", full_text, metadata={"model": settings.effective_model})
 
             try:
                 sugg_res = suggestion_service.generate_context_suggestions(

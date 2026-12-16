@@ -9,7 +9,7 @@ DEFAULT_USD_TO_KHR = 4100.0  # Official baseline reference rate
 class CurrencyService:
     def get_exchange_rate(self) -> Dict[str, Any]:
         """
-        Fetch real-time USD <-> KHR exchange rate with TTL caching and offline fallback.
+        Fetch real-time USD <-> KHR exchange rate with TTL caching and a reference-rate fallback.
         """
         cached = cache_service.get("exchange_rate_usd_khr")
         if cached:
@@ -43,7 +43,7 @@ class CurrencyService:
         except Exception as e:
             print(f"CurrencyService note: {e}")
 
-        # 2. Offline Fallback
+        # 2. Reference-rate fallback when the live feed is unavailable
         timestamp_str = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         return {
             "base_currency": "USD",

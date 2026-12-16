@@ -1,6 +1,6 @@
 from typing import Dict, Any, List, Optional, Iterator
 from app.core.config import settings
-from app.services.online.gemini_service import gemini_online_service
+from app.services.claude_service import claude_service
 
 class AIRouter:
     def route_request(
@@ -16,67 +16,49 @@ class AIRouter:
         attachments: Optional[List[Dict[str, Any]]] = None
     ) -> Dict[str, Any]:
         """
-        Pure Online AI Provider Router:
-        Operates exclusively via Online Google Gemini (gemini-3.6-flash / gemini-2.5-flash)
-        and verified grounded knowledge in Online Mode.
+        Send the request to Claude (see CLAUDE_MODEL). If Claude cannot answer,
+        return a short notice explaining why.
         """
-        gemini_ready = gemini_online_service.is_available()
+        claude_ready = claude_service.is_available()
 
-        # 1. Primary: Try Gemini Online Service
-        if gemini_ready:
+        # 1. Primary: Claude
+        if claude_ready:
             try:
-                gemini_res = gemini_online_service.generate_with_model(
+                claude_res = claude_service.generate_with_model(
                     prompt=user_prompt,
                     system_instruction=system_instruction,
                     attachments=attachments
                 )
-                if gemini_res and gemini_res.get("text") and len(gemini_res["text"].strip()) > 3:
+                if claude_res and claude_res.get("text") and len(claude_res["text"].strip()) > 3:
                     return {
-                        "answer": gemini_res["text"].strip(),
-                        "mode": "online",
-                        "provider": "gemini",
-                        "model": gemini_res.get("model", settings.effective_online_model),
+                        "answer": claude_res["text"].strip(),
+                        "provider": "anthropic",
+                        "model": claude_res.get("model", settings.effective_model),
                         "fallback_used": False
                     }
             except Exception as e:
-                print(f"AIRouter: Gemini online call failed ({e}).")
+                print(f"AIRouter: Claude call failed ({e}).")
 
-        # 2. Context-Grounded Online Synthesis if verified dataset context is present
-        is_km = any(ord(c) >= 0x1780 and ord(c) <= 0x17FF for c in (user_prompt or raw_message))
-        if context_snippet and context_snippet.strip():
-            from app.services.offline.offline_knowledge_service import offline_knowledge_service
-            grounded_text = offline_knowledge_service.synthesize_response(
-                message=raw_message,
-                context=context_snippet,
-                is_matched=True
-            )
-            return {
-                "answer": grounded_text,
-                "mode": "online",
-                "provider": "gemini",
-                "model": settings.effective_online_model,
-                "fallback_used": True
-            }
+        is_km = any(0x1780 <= ord(c) <= 0x17FF for c in (user_prompt or raw_message))
 
-        # 3. Online Service Notice when unconfigured or connection fails
-        if not gemini_ready:
+        # 2. Notice when the key is missing or Claude cannot be reached
+        if not claude_ready:
             err_msg = (
-                "ប្រព័ន្ធ AngkorVers AI ដំណើរការតែក្នុងទម្រង់ Online Mode ប៉ុណ្ណោះ។ សូមកំណត់រចនាសម្ព័ន្ធ Google Gemini API Key ដើម្បីប្រើប្រាស់។"
+                "សូមកំណត់ Anthropic API Key (ANTHROPIC_API_KEY) ដើម្បីប្រើប្រាស់ AngkorVers AI។"
                 if is_km
-                else "AngkorVers AI operates exclusively in Online Mode. Please configure a valid Google Gemini API Key to enable online AI intelligence."
+                else "Please set a valid Anthropic API key (ANTHROPIC_API_KEY) to enable AngkorVers AI."
             )
         else:
             err_msg = (
-                "សេវាកម្ម Online AI (Google Gemini) កំពុងជួបបញ្ហាតភ្ជាប់បណ្តាញ។ សូមពិនិត្យការតភ្ជាប់អ៊ីនធឺណិតរបស់អ្នក រួចព្យាយាមម្តងទៀត។"
+                "សេវាកម្ម AI (Claude) កំពុងជួបបញ្ហាតភ្ជាប់បណ្តាញ។ សូមពិនិត្យការតភ្ជាប់អ៊ីនធឺណិតរបស់អ្នក រួចព្យាយាមម្តងទៀត។"
                 if is_km
-                else "The Online AI service (Google Gemini) is currently experiencing network connectivity issues. Please verify your internet connection and try again."
+                else "The AI service (Claude) could not be reached. Please check your connection and try again."
             )
 
         return {
             "answer": err_msg,
-            "mode": "online",
-            "provider": "gemini",
-            "model": settings.effective_online_model,
+            "provider": "anthropic",
+            "model": settings.effective_model,
             "fallback_used": False,
             "error": True
         }
@@ -92,13 +74,11 @@ class AIRouter:
         attachments: Optional[List[Dict[str, Any]]] = None
     ) -> Iterator[str]:
         """
-        Yield streaming tokens/chunks for SSE streaming endpoint in Online Mode.
+        Yield streaming text chunks for the SSE endpoint.
         """
-        gemini_ready = gemini_online_service.is_available()
-
-        if gemini_ready:
+        if claude_service.is_available():
             try:
-                stream_gen = gemini_online_service.generate_stream(
+                stream_gen = claude_service.generate_stream(
                     prompt=user_prompt,
                     system_instruction=system_instruction,
                     attachments=attachments
@@ -111,7 +91,7 @@ class AIRouter:
                 if streamed_anything:
                     return
             except Exception as e:
-                print(f"AIRouter: Gemini online streaming error: {e}")
+                print(f"AIRouter: Claude streaming error: {e}")
 
         # Fallback to route_request and yield as single block
         res = self.route_request(

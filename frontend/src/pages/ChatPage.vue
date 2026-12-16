@@ -6,8 +6,6 @@
       class="shrink-0"
       :sidebar-open="isSidebarOpen"
       :language="language"
-      :is-online="isOnline"
-      :mode="currentMode"
       @toggle-sidebar="toggleSidebar"
       @toggle-language="toggleLanguage"
       @open-settings="isSettingsOpen = true"
@@ -154,7 +152,6 @@ import Sidebar from '../components/layout/Sidebar.vue';
 import ChatWindow from '../components/chat/ChatWindow.vue';
 import ChatInput from '../components/chat/ChatInput.vue';
 import SettingsModal from '../components/modals/SettingsModal.vue';
-import { useOnlineStatus } from '../composables/useOnlineStatus';
 import {
   sendMessage,
   streamMessage,
@@ -167,14 +164,12 @@ import {
   cleanTextEncoding,
 } from '../services/chatService';
 
-const { isOnline } = useOnlineStatus();
 const language = ref('en');
 const sessions = ref([]);
 const currentSessionId = ref(null);
 const messages = ref([]);
 const isLoading = ref(false);
 const error = ref(null);
-const currentMode = ref('online');
 const isSettingsOpen = ref(false);
 const isSidebarOpen = ref(true);
 const isMobile = ref(false);
@@ -288,66 +283,22 @@ watch(language, (newLang) => {
   } catch (e) {}
 }, { immediate: true });
 
-watch(isOnline, () => {
-  currentMode.value = 'online';
-}, { immediate: true });
-
-const ONE_HOUR_MS = 60 * 60 * 1000;
-
-const loadLocalSessions = () => {
-  try {
-    const stored = localStorage.getItem('aichat_local_sessions');
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      if (Array.isArray(parsed)) {
-        const now = Date.now();
-        const validSessions = parsed.filter((s) => {
-          const time = new Date(s.updated_at || s.created_at || now).getTime();
-          return (now - time) < ONE_HOUR_MS;
-        });
-
-        if (validSessions.length !== parsed.length) {
-          localStorage.setItem('aichat_local_sessions', JSON.stringify(validSessions));
-        }
-
-        sessions.value = validSessions;
-        return validSessions;
-      }
-    }
-  } catch (e) {
-    console.error('Error reading local sessions from localStorage:', e);
-  }
-  return [];
-};
-
-const saveLocalSession = (newSession) => {
-  try {
-    const stored = localStorage.getItem('aichat_local_sessions');
-    let localSessions = stored ? JSON.parse(stored) : [];
-    if (!Array.isArray(localSessions)) localSessions = [];
-    const idx = localSessions.findIndex((s) => s.session_id === newSession.session_id);
-    if (idx >= 0) {
-      localSessions[idx] = { ...localSessions[idx], ...newSession };
-    } else {
-      localSessions.unshift(newSession);
-    }
-    localStorage.setItem('aichat_local_sessions', JSON.stringify(localSessions));
-    sessions.value = localSessions;
-  } catch (e) {
-    console.error('Error saving local session:', e);
-  }
-};
+const mapServerMessages = (list) =>
+  list.map((m, idx) => ({
+    id: m.id || (idx + 1),
+    sender: m.sender || (m.role === 'assistant' ? 'ai' : m.role || 'user'),
+    message: m.message || m.content || '',
+    created_at: m.created_at || new Date().toISOString(),
+  }));
 
 const loadSessions = async () => {
   try {
     const data = await fetchChatSessions();
-    const sessionList = data || [];
-    sessions.value = sessionList;
-    return sessionList;
+    sessions.value = data || [];
   } catch (err) {
-    console.warn('Could not fetch online sessions. Falling back to local sessions storage:', err);
-    return loadLocalSessions();
+    console.warn('Could not load chat sessions:', err);
   }
+  return sessions.value;
 };
 
 const handleSelectSession = async (sessionId) => {
@@ -356,46 +307,17 @@ const handleSelectSession = async (sessionId) => {
   localStorage.setItem('aichat_last_active_session_id', sessionId);
   error.value = null;
 
-  if (isOnline.value) {
-    try {
-      const data = await fetchChatSession(sessionId);
-      const resData = (data && data.data) ? data.data : data;
-      if (resData && resData.messages && Array.isArray(resData.messages) && resData.messages.length > 0) {
-        messages.value = resData.messages.map((m, idx) => ({
-          id: m.id || (idx + 1),
-          sender: m.sender || (m.role === 'assistant' ? 'ai' : m.role || 'user'),
-          message: m.message || m.content || '',
-          mode: m.mode || 'online',
-          created_at: m.created_at || new Date().toISOString(),
-        }));
-        if (resData.metadata && resData.metadata.language) {
-          language.value = resData.metadata.language;
-        }
-        return;
-      }
-    } catch (err) {
-      console.warn('Online session fetch failed, checking local sessions:', err);
-    }
-  }
-
   try {
-    const stored = localStorage.getItem('aichat_local_sessions');
-    const localList = stored ? JSON.parse(stored) : [];
-    const local = Array.isArray(localList) ? localList.find((s) => s.session_id === sessionId) : null;
-    if (local && local.messages && Array.isArray(local.messages)) {
-      messages.value = local.messages.map((m, idx) => ({
-        id: m.id || (idx + 1),
-        sender: m.sender || (m.role === 'assistant' ? 'ai' : m.role || 'user'),
-        message: m.message || m.content || '',
-        mode: m.mode || 'online',
-        created_at: m.created_at || new Date().toISOString(),
-      }));
-      if (local.language) {
-        language.value = local.language;
+    const data = await fetchChatSession(sessionId);
+    const resData = (data && data.data) ? data.data : data;
+    if (resData && Array.isArray(resData.messages)) {
+      messages.value = mapServerMessages(resData.messages);
+      if (resData.metadata && resData.metadata.language) {
+        language.value = resData.metadata.language;
       }
     }
-  } catch (e) {
-    console.error('Error reading local session backup:', e);
+  } catch (err) {
+    console.warn('Could not load chat session:', err);
   }
 };
 
@@ -412,88 +334,38 @@ const handleNewChat = () => {
 };
 
 const handleClearChat = async () => {
-  try {
-    localStorage.removeItem('aichat_local_sessions');
-    localStorage.removeItem('aichat_last_active_session_id');
-  } catch (e) {
-    console.error('Error clearing local session storage:', e);
-  }
   sessions.value = [];
   handleNewChat();
-
-  if (isOnline.value) {
-    try {
-      await clearAllChatSessions();
-    } catch (err) {
-      console.warn('Error clearing sessions on server:', err);
-    }
+  try {
+    await clearAllChatSessions();
+  } catch (err) {
+    console.warn('Error clearing sessions on server:', err);
   }
 };
 
 const handleDeleteSession = async (sessionId) => {
   if (!sessionId) return;
-
-  try {
-    const stored = localStorage.getItem('aichat_local_sessions');
-    if (stored) {
-      let localSessions = JSON.parse(stored);
-      if (Array.isArray(localSessions)) {
-        localSessions = localSessions.filter((s) => s.session_id !== sessionId);
-        localStorage.setItem('aichat_local_sessions', JSON.stringify(localSessions));
-      }
-    }
-  } catch (e) {
-    console.error('Error updating local sessions:', e);
-  }
-
   sessions.value = sessions.value.filter((s) => s.session_id !== sessionId);
-
   if (currentSessionId.value === sessionId) {
     handleNewChat();
   }
-
-  if (isOnline.value) {
-    try {
-      await deleteChatSession(sessionId);
-    } catch (err) {
-      console.warn('Error deleting session on server:', err);
-    }
+  try {
+    await deleteChatSession(sessionId);
+  } catch (err) {
+    console.warn('Error deleting session on server:', err);
   }
 };
 
 const handleRenameSession = async ({ sessionId, newTitle }) => {
   if (!sessionId || !newTitle) return;
-
-  // 1. Update in local reactive state
   const target = sessions.value.find((s) => s.session_id === sessionId);
   if (target) {
     target.title = newTitle;
   }
-
-  // 2. Update in localStorage
   try {
-    const stored = localStorage.getItem('aichat_local_sessions');
-    if (stored) {
-      let localSessions = JSON.parse(stored);
-      if (Array.isArray(localSessions)) {
-        const idx = localSessions.findIndex((s) => s.session_id === sessionId);
-        if (idx >= 0) {
-          localSessions[idx].title = newTitle;
-          localStorage.setItem('aichat_local_sessions', JSON.stringify(localSessions));
-        }
-      }
-    }
-  } catch (e) {
-    console.error('Error renaming in localStorage:', e);
-  }
-
-  // 3. Update on server if online
-  if (isOnline.value) {
-    try {
-      await renameChatSession(sessionId, newTitle);
-    } catch (err) {
-      console.warn('Error renaming session on server:', err);
-    }
+    await renameChatSession(sessionId, newTitle);
+  } catch (err) {
+    console.warn('Error renaming session on server:', err);
   }
 };
 
@@ -510,14 +382,6 @@ const handleSendMessage = async (text, attachments = [], isRegenerate = false) =
 
   error.value = null;
   const userMessageText = text.trim();
-
-  if (!isOnline.value) {
-    const isKm = language.value === 'km' || /[\u1780-\u17FF]/.test(userMessageText || '');
-    error.value = isKm
-      ? 'ត្រូវការការតភ្ជាប់អ៊ីនធឺណិតដើម្បីប្រើប្រាស់ AngkorVers AI (Online Mode)។'
-      : 'An active internet connection is required to use AngkorVers AI (Online Mode).';
-    return;
-  }
 
   // Optimistically append user message to UI if not regenerating
   if (!isRegenerate) {
@@ -551,7 +415,6 @@ const handleSendMessage = async (text, attachments = [], isRegenerate = false) =
     sender: 'ai',
     message: '',
     userQuery: userMessageText,
-    mode: 'online',
     sources: [],
     suggestions: [],
     topic: '',
@@ -561,56 +424,53 @@ const handleSendMessage = async (text, attachments = [], isRegenerate = false) =
 
   let streamSucceeded = false;
 
-  // 1. Try real-time SSE streaming when online
-  if (isOnline.value) {
-    streamAbortController.value = new AbortController();
-    let accumulated = '';
+  // 1. Real-time SSE streaming
+  streamAbortController.value = new AbortController();
+  let accumulated = '';
 
-    try {
-      await streamMessage(
-        {
-          message: userMessageText,
-          language: language.value,
-          session_id: activeSid,
-          history: historyPayload,
-          attachments: attachments,
+  try {
+    await streamMessage(
+      {
+        message: userMessageText,
+        language: language.value,
+        session_id: activeSid,
+        history: historyPayload,
+        attachments: attachments,
+      },
+      {
+        signal: streamAbortController.value.signal,
+        onChunk: (token) => {
+          accumulated += token;
+          const target = messages.value.find((m) => m.id === aiMsgId);
+          if (target) {
+            target.message = cleanTextEncoding(accumulated);
+          }
         },
-        {
-          signal: streamAbortController.value.signal,
-          onChunk: (token) => {
-            accumulated += token;
-            const target = messages.value.find((m) => m.id === aiMsgId);
-            if (target) {
-              target.message = cleanTextEncoding(accumulated);
-            }
-          },
-          onSuggestions: (suggestions, topic) => {
-            const target = messages.value.find((m) => m.id === aiMsgId);
-            if (target && suggestions) {
-              target.suggestions = suggestions;
-              if (topic) target.topic = topic;
-            }
-          },
-          onDone: () => {
-            streamSucceeded = true;
-          },
-          onError: (err) => {
-            console.warn('Streaming encountered an issue, will fallback to non-streaming API:', err);
-          },
-        }
-      );
-    } catch (streamErr) {
-      console.warn('Streaming exception:', streamErr);
-    } finally {
-      streamAbortController.value = null;
-    }
+        onSuggestions: (suggestions, topic) => {
+          const target = messages.value.find((m) => m.id === aiMsgId);
+          if (target && suggestions) {
+            target.suggestions = suggestions;
+            if (topic) target.topic = topic;
+          }
+        },
+        onDone: () => {
+          streamSucceeded = true;
+        },
+        onError: (err) => {
+          console.warn('Streaming encountered an issue, will fallback to non-streaming API:', err);
+        },
+      }
+    );
+  } catch (streamErr) {
+    console.warn('Streaming exception:', streamErr);
+  } finally {
+    streamAbortController.value = null;
   }
 
   // 2. If streaming completed successfully and provided content
   const currentAiMsg = messages.value.find((m) => m.id === aiMsgId);
   if (streamSucceeded && currentAiMsg && currentAiMsg.message.trim().length > 0) {
     isLoading.value = false;
-    currentMode.value = 'online';
 
     // Auto-fetch context-aware follow-up suggestions if stream didn't yield them
     if (!currentAiMsg.suggestions || currentAiMsg.suggestions.length === 0) {
@@ -628,98 +488,57 @@ const handleSendMessage = async (text, attachments = [], isRegenerate = false) =
       }).catch(() => {});
     }
 
-    const firstUser = messages.value.find((m) => m.sender === 'user' || m.role === 'user');
-    const title = firstUser ? firstUser.message : userMessageText;
-    saveLocalSession({
-      session_id: activeSid,
-      title: title.slice(0, 50),
-      language: language.value,
-      created_at: new Date().toISOString(),
-      messages: [...messages.value],
-    });
-    if (isOnline.value) loadSessions();
+    loadSessions();
     return;
   }
 
-  // 3. Fallback: Standard API call if streaming failed or produced no tokens
+  // 3. Fallback: standard API call if streaming failed or produced no tokens
   try {
-    if (isOnline.value) {
-      try {
-        const response = await sendMessage({
-          message: userMessageText,
-          language: language.value,
-          session_id: activeSid,
-          history: historyPayload,
-          attachments: attachments,
-        });
-
-        const resData = response?.data;
-        const apiPayload = (resData && typeof resData === 'object') ? resData : response;
-        const answerText =
-          apiPayload?.answer ||
-          apiPayload?.message_text ||
-          (apiPayload?.message && apiPayload.message !== 'Message processed successfully.' ? apiPayload.message : '') ||
-          '';
-
-        if (answerText) {
-          if (currentAiMsg) {
-            currentAiMsg.message = cleanTextEncoding(answerText);
-            currentAiMsg.mode = apiPayload?.mode || 'online';
-            currentAiMsg.model = apiPayload?.model;
-            currentAiMsg.sources = apiPayload?.sources || [];
-            currentAiMsg.suggestions = apiPayload?.suggestions || [];
-            if (apiPayload?.topic) currentAiMsg.topic = apiPayload.topic;
-            currentAiMsg.weather = apiPayload?.weather;
-            currentAiMsg.currency = apiPayload?.currency;
-            currentAiMsg.itinerary = apiPayload?.itinerary;
-            currentAiMsg.recommendations = apiPayload?.recommendations;
-          }
-          currentMode.value = apiPayload?.mode || 'online';
-          const firstUser = messages.value.find((m) => m.sender === 'user' || m.role === 'user');
-          saveLocalSession({
-            session_id: activeSid,
-            title: (firstUser?.message || userMessageText).slice(0, 50),
-            language: language.value,
-            created_at: new Date().toISOString(),
-            messages: [...messages.value],
-          });
-          loadSessions();
-          isLoading.value = false;
-          return;
-        }
-      } catch (apiErr) {
-        console.warn('Standard API call failed:', apiErr);
-      }
-    }
-
-    // Online service unreachable or network error notice
-    const isKm = language.value === 'km' || /[\u1780-\u17FF]/.test(userMessageText || '');
-    const errorNotice = isKm
-      ? 'មិនអាចភ្ជាប់ទៅកាន់សេវា Online AI បានទេ។ សូមពិនិត្យការតភ្ជាប់អ៊ីនធឺណិតរបស់អ្នក រួចព្យាយាមម្តងទៀត។'
-      : 'Unable to reach AngkorVers Online AI service. Please check your internet connection and try again.';
-
-    if (currentAiMsg) {
-      currentAiMsg.message = errorNotice;
-      currentAiMsg.mode = 'online';
-      currentAiMsg.sources = [];
-      currentAiMsg.suggestions = [];
-    }
-    currentMode.value = 'online';
-
-    const firstUser = messages.value.find((m) => m.sender === 'user' || m.role === 'user');
-    saveLocalSession({
-      session_id: activeSid,
-      title: (firstUser?.message || userMessageText).slice(0, 50),
+    const response = await sendMessage({
+      message: userMessageText,
       language: language.value,
-      created_at: new Date().toISOString(),
-      messages: [...messages.value],
+      session_id: activeSid,
+      history: historyPayload,
+      attachments: attachments,
     });
-  } catch (e) {
-    console.error('Error in chat handler:', e);
-    error.value = 'Failed to process message.';
+
+    const resData = response?.data;
+    const apiPayload = (resData && typeof resData === 'object') ? resData : response;
+    const answerText =
+      apiPayload?.answer ||
+      apiPayload?.message_text ||
+      (apiPayload?.message && apiPayload.message !== 'Message processed successfully.' ? apiPayload.message : '') ||
+      '';
+
+    if (answerText) {
+      if (currentAiMsg) {
+        currentAiMsg.message = cleanTextEncoding(answerText);
+        currentAiMsg.model = apiPayload?.model;
+        currentAiMsg.sources = apiPayload?.sources || [];
+        currentAiMsg.suggestions = apiPayload?.suggestions || [];
+        if (apiPayload?.topic) currentAiMsg.topic = apiPayload.topic;
+        currentAiMsg.weather = apiPayload?.weather;
+        currentAiMsg.currency = apiPayload?.currency;
+        currentAiMsg.itinerary = apiPayload?.itinerary;
+        currentAiMsg.recommendations = apiPayload?.recommendations;
+      }
+      loadSessions();
+      return;
+    }
+  } catch (apiErr) {
+    console.warn('Chat API call failed:', apiErr);
   } finally {
     isLoading.value = false;
-    currentMode.value = 'online';
+  }
+
+  // The AI service could not be reached
+  const isKm = language.value === 'km' || /[\u1780-\u17FF]/.test(userMessageText || '');
+  if (currentAiMsg) {
+    currentAiMsg.message = isKm
+      ? 'មិនអាចភ្ជាប់ទៅកាន់សេវា AngkorVers AI បានទេ។ សូមព្យាយាមម្តងទៀត។'
+      : 'Unable to reach the AngkorVers AI service. Please try again.';
+    currentAiMsg.sources = [];
+    currentAiMsg.suggestions = [];
   }
 };
 
@@ -754,15 +573,14 @@ onMounted(() => {
   isSidebarOpen.value = !mobile;
   window.addEventListener('resize', checkMobileScreen);
 
-  loadLocalSessions();
+  // Remove the chat copy older versions kept in the browser
+  localStorage.removeItem('aichat_local_sessions');
   const lastSessionId = localStorage.getItem('aichat_last_active_session_id');
   if (lastSessionId) {
     handleSelectSession(lastSessionId);
   }
 
-  if (isOnline.value) {
-    loadSessions();
-  }
+  loadSessions();
 });
 
 onUnmounted(() => {

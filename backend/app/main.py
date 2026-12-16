@@ -1,4 +1,5 @@
 import time
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -7,11 +8,23 @@ from app.core.security import security_service
 from app.core.logging import structured_logger
 from app.api.routes import health, chat, search, summary, tourism_routes
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        from app.services.matching_service import matching_service
+        matching_service.index_datasets()
+        print("✅ Pre-indexed RAG tourism datasets successfully on server startup.")
+    except Exception as e:
+        print(f"Startup indexing note: {e}")
+    yield
+
+
 app = FastAPI(
     title="Angkor Verse AI API",
     description="Intelligent Grounded Tourism Assistant specialized in the Kingdom of Cambodia.",
     version=settings.APP_VERSION,
-    debug=settings.DEBUG
+    debug=settings.DEBUG,
+    lifespan=lifespan,
 )
 
 # CORS configuration
@@ -51,15 +64,6 @@ app.include_router(search.router)
 app.include_router(summary.router)
 app.include_router(tourism_routes.router)
 
-@app.on_event("startup")
-def startup_event():
-    try:
-        from app.services.matching_service import matching_service
-        matching_service.index_datasets()
-        print("✅ Pre-indexed RAG tourism datasets successfully on server startup.")
-    except Exception as e:
-        print(f"Startup indexing note: {e}")
-
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     sanitized_error = security_service.sanitize_sensitive_data(str(exc))
@@ -77,7 +81,7 @@ async def root():
     return {
         "message": "Angkor Verse AI API is running",
         "version": settings.APP_VERSION,
-        "mode": settings.AI_MODE,
+        "model": settings.effective_model,
         "docs": "/docs",
         "health": "/api/health"
     }

@@ -8,7 +8,6 @@ class ConfidenceService:
         tool_executed: bool = False,
         tool_success: bool = True,
         is_matched: bool = False,
-        ai_provider_mode: str = "online",
         has_entities: bool = False
     ) -> Dict[str, Any]:
         """
@@ -46,7 +45,7 @@ class ConfidenceService:
         else:
             tool_score = 0.75
 
-        # Provider mode score (Pure Online Mode)
+        # Provider score (Claude)
         provider_score = 0.95
 
         overall = (

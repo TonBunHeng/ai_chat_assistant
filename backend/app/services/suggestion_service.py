@@ -3,7 +3,17 @@ import json
 from typing import List, Dict, Any, Optional
 from app.core.config import settings
 from app.services.intent_service import intent_service
-from app.services.online.gemini_service import gemini_online_service
+from app.services.claude_service import claude_service
+
+SUGGESTION_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "topic": {"type": "string"},
+        "suggestions": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["topic", "suggestions"],
+    "additionalProperties": False,
+}
 
 class SuggestionService:
     """
@@ -54,10 +64,10 @@ class SuggestionService:
             det = intent_service.detect_intent(user_msg, hist)
             intent = det.get("intent", "general_qa")
 
-        # 1. Try Gemini Online for real-time dynamic tourism follow-ups if available
-        if gemini_online_service.is_available() and len(user_msg) > 3:
+        # 1. Ask Claude for context-aware tourism follow-ups if available
+        if claude_service.is_available() and len(user_msg) > 3:
             try:
-                ai_suggestions = self._generate_with_gemini(
+                ai_suggestions = self._generate_with_claude(
                     user_msg=user_msg,
                     ai_ans=ai_ans,
                     history=hist,
@@ -83,7 +93,7 @@ class SuggestionService:
         )
         return fallback_res
 
-    def _generate_with_gemini(
+    def _generate_with_claude(
         self,
         user_msg: str,
         ai_ans: str,
@@ -93,7 +103,7 @@ class SuggestionService:
         exclude: set,
         refresh: bool = False
     ) -> Optional[Dict[str, Any]]:
-        """Query Gemini with a strict schema to generate 4 follow-up suggestions focused 100% on Cambodia tourism."""
+        """Query Claude with a strict JSON schema to generate 4 follow-up suggestions focused 100% on Cambodia tourism."""
         prompt = (
             f"You are the Suggestion Engine for AngkorVers AI.\n"
             f"Your focus is 100% on tourism, travel, destinations, cultural heritage, itineraries, and authentic experiences in Cambodia.\n"
@@ -105,30 +115,18 @@ class SuggestionService:
             f"2. Each suggestion must be a direct, natural user question or prompt (5 to 12 words max).\n"
             f"3. Must be 100% focused on Cambodia tourism, travel, destinations, culture, food, transportation, hotels, or budget.\n"
             f"4. Prioritize authentic Cambodian locations, temples, islands, natural parks, or cultural experiences.\n"
-            f"5. Output STRICT JSON format only: {{\"topic\": \"string\", \"suggestions\": [\"q1\", \"q2\", \"q3\", \"q4\"]}}.\n\n"
+            f"5. Return a short topic label and exactly 4 suggestions.\n\n"
             f"User Latest Query: {user_msg}\n"
             f"AI Response Summary: {ai_ans[:300]}\n"
         )
         if refresh:
             prompt += f"Note: Generate alternative fresh follow-ups different from: {list(exclude)[:6]}.\n"
 
-        system_instruction = (
-            "Return only valid JSON with keys 'topic' and 'suggestions' (array of 4 strings). "
-            "No markdown code blocks, no other text."
-        )
-
-        res = gemini_online_service.generate_with_model(
+        parsed = claude_service.generate_json(
             prompt=prompt,
-            system_instruction=system_instruction
+            system_instruction="You write follow-up question suggestions for a Cambodia travel assistant.",
+            schema=SUGGESTION_SCHEMA,
         )
-        if not res or not res.get("text"):
-            return None
-
-        clean_text = res["text"].strip()
-        clean_text = re.sub(r'^```(json)?\s*', '', clean_text, flags=re.MULTILINE)
-        clean_text = re.sub(r'\s*```$', '', clean_text, flags=re.MULTILINE).strip()
-
-        parsed = json.loads(clean_text)
         if isinstance(parsed, dict) and "suggestions" in parsed and isinstance(parsed["suggestions"], list):
             valid = [s.strip() for s in parsed["suggestions"] if isinstance(s, str) and len(s.strip()) > 3]
             valid = [s for s in valid if s not in exclude]

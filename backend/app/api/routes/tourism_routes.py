@@ -200,19 +200,18 @@ async def get_transport_options(
 @router.get("/system/status")
 @router.get("/ai/status")
 async def get_ai_system_status():
-    """Check availability of AI models (Gemini Online) and data sources in pure online mode."""
-    has_gemini_key = bool(settings.effective_gemini_api_key)
+    """Check availability of the AI model (Claude) and data sources."""
+    has_key = bool(settings.ANTHROPIC_API_KEY.strip())
     
     return {
         "success": True,
         "system": "Angkor Verse AI",
-        "active_mode": "online",
         "providers": {
-            "online_gemini": {
-                "provider": "Google Gemini",
-                "model": settings.effective_online_model,
-                "configured": has_gemini_key,
-                "status": "ready" if has_gemini_key else "missing_api_key"
+            "claude": {
+                "provider": "Anthropic Claude",
+                "model": settings.effective_model,
+                "configured": has_key,
+                "status": "ready" if has_key else "missing_api_key"
             }
         },
         "data_services": {

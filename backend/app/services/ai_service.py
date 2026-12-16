@@ -1,6 +1,6 @@
 from typing import List, Dict, Any, Optional, Iterator
 from app.core.config import settings
-from app.core.prompts import GEMINI_SYSTEM_INSTRUCTION
+from app.core.prompts import SYSTEM_INSTRUCTION
 from app.services.ai_router import ai_router
 from app.services.language_service import language_service
 from app.services.response_validation_service import response_validation_service
@@ -73,13 +73,13 @@ class AIService:
         """
         Generate grounded, strictly bilingual AI response:
         1. Assembles structured ground truth prompts with real-time & RAG context.
-        2. Routes to AI Router (Gemini -> Ollama -> Local Knowledge).
+        2. Routes to AI Router (Claude -> grounded dataset fallback).
         3. Validates language and content via ResponseValidationService.
         4. Calculates multi-factor confidence via ConfidenceService.
         """
         detected_lang = language or language_service.detect_language(message)
         is_km = "km" in detected_lang or language_service.is_khmer(message)
-        system_instruction = GEMINI_SYSTEM_INSTRUCTION
+        system_instruction = SYSTEM_INSTRUCTION
 
         user_prompt = self._build_user_prompt(
             message=message,
@@ -121,14 +121,12 @@ class AIService:
             tool_executed=bool(real_time_data_text),
             tool_success=True,
             is_matched=is_matched,
-            ai_provider_mode=route_result["mode"],
             has_entities=True
         )
 
         return {
             "answer": final_answer,
-            "mode": route_result["mode"],
-            "provider": route_result.get("provider", "gemini"),
+            "provider": route_result.get("provider", "anthropic"),
             "model": route_result["model"],
             "confidence": conf_eval["overall_score"],
             "confidence_level": conf_eval["level"],
@@ -152,7 +150,7 @@ class AIService:
         """
         detected_lang = language or language_service.detect_language(message)
         is_km = "km" in detected_lang or language_service.is_khmer(message)
-        system_instruction = GEMINI_SYSTEM_INSTRUCTION
+        system_instruction = SYSTEM_INSTRUCTION
 
         user_prompt = self._build_user_prompt(
             message=message,

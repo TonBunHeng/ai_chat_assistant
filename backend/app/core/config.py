@@ -5,31 +5,20 @@ from pydantic import field_validator
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_BACKEND_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "../.."))
+DEFAULT_CLAUDE_MODEL = "claude-opus-5-5"
 
 class Settings(BaseSettings):
     # Application Info
     APP_NAME: str = "Angkor Verse AI"
     APP_VERSION: str = "2.0.0"
     
-    # AI Mode & Orchestration (Pure Online Mode)
-    AI_MODE: str = "online"
-    
-    # Online AI Provider Configuration (Google Gemini)
-    ONLINE_AI_PROVIDER: str = "gemini"
-    ONLINE_AI_MODEL: str = "gemini-3.6-flash"
-    GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-3.6-flash"
-    ONLINE_API_KEY: str = ""
-    ONLINE_MODEL: str = "gemini-3.6-flash"
-    GEMINI_TIMEOUT_SECONDS: int = 15
-    
-    # Offline AI Provider Configuration (Ollama)
-    OFFLINE_AI_PROVIDER: str = "ollama"
-    OFFLINE_AI_MODEL: str = "Camtour-On-Mistral-Ai:latest"
-    OLLAMA_BASE_URL: str = "http://localhost:11434"
-    OLLAMA_MODEL: str = "Camtour-On-Mistral-Ai:latest"
-    OLLAMA_TIMEOUT_SECONDS: int = 30
-    
+    # Anthropic Claude (the only AI provider)
+    ANTHROPIC_API_KEY: str = ""
+    CLAUDE_MODEL: str = ""  # empty -> DEFAULT_CLAUDE_MODEL
+    CLAUDE_EFFORT: str = "medium"  # low | medium | high | xhigh | max
+    CLAUDE_MAX_TOKENS: int = 16000
+    CLAUDE_TIMEOUT_SECONDS: int = 120
+
     # External APIs
     WEATHER_API_KEY: str = ""
     MAPS_API_KEY: str = ""
@@ -129,20 +118,7 @@ class Settings(BaseSettings):
         return v
 
     @property
-    def effective_gemini_api_key(self) -> str:
-        return (
-            self.GEMINI_API_KEY or 
-            self.ONLINE_API_KEY or 
-            os.environ.get("GEMINI_API_KEY", "") or 
-            os.environ.get("GOOGLE_API_KEY", "")
-        ).strip()
-
-    @property
-    def effective_online_model(self) -> str:
-        return self.ONLINE_AI_MODEL or self.GEMINI_MODEL or "gemini-flash-latest"
-
-    @property
-    def effective_offline_model(self) -> str:
-        return self.OFFLINE_AI_MODEL or self.OLLAMA_MODEL or "Camtour-On-Mistral-Ai:latest"
+    def effective_model(self) -> str:
+        return (self.CLAUDE_MODEL or DEFAULT_CLAUDE_MODEL).strip()
 
 settings = Settings()

@@ -32,43 +32,8 @@
         </div>
       </div>
 
-      <!-- Right Section: Status Indicator, Language, Theme & Settings -->
+      <!-- Right Section: Language, Theme & Settings -->
       <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
-
-        <!-- Online Status Indicator (Desktop Pill) -->
-        <div class="hidden sm:flex items-center">
-          <div
-            v-if="!isOnline"
-            class="flex items-center space-x-1.5 h-8 px-2.5 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-amber-700 dark:text-amber-400 text-xs font-medium shrink-0"
-            title="Internet disconnected"
-          >
-            <WifiOff :size="12" />
-            <span>Disconnected</span>
-          </div>
-          <div
-            v-else
-            class="flex items-center space-x-1.5 h-8 px-2.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-xs font-medium shrink-0"
-            title="Online Cloud Intelligence"
-          >
-            <span class="relative flex h-2 w-2">
-              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
-            <span>Online</span>
-          </div>
-        </div>
-
-        <!-- Mobile Online Status Indicator Icon -->
-        <div
-          class="flex sm:hidden items-center justify-center w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 shrink-0"
-          :title="isOnline ? 'Online' : 'Disconnected'"
-        >
-          <span v-if="isOnline" class="relative flex h-2 w-2">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-          </span>
-          <WifiOff v-else :size="13" class="text-amber-500 dark:text-amber-400" />
-        </div>
 
         <!-- Khmer Language Selector -->
         <button
@@ -109,7 +74,7 @@
 <script setup>
 import { computed } from 'vue';
 import {
-  PanelLeftOpen, PanelLeftClose, WifiOff, Settings, Sun, Moon
+  PanelLeftOpen, PanelLeftClose, Settings, Sun, Moon
 } from 'lucide-vue-next';
 import { useTheme } from '../../composables/useTheme';
 
@@ -121,14 +86,6 @@ const props = defineProps({
   language: {
     type: String,
     default: 'en',
-  },
-  isOnline: {
-    type: Boolean,
-    default: true,
-  },
-  mode: {
-    type: String,
-    default: 'online',
   },
 });
 

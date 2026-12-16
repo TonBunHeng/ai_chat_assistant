@@ -61,8 +61,9 @@ class SecurityService:
         if not isinstance(data, str):
             return str(data)
         
-        # Mask Gemini / Google API keys (AIza...)
-        masked = re.sub(r'AIza[0-9A-Za-z-_]{35}', 'AIza***REDACTED***', data)
+        # Mask Anthropic keys (sk-ant-...) and Google API keys (AIza...)
+        masked = re.sub(r'sk-ant-[0-9A-Za-z_\-]+', 'sk-ant-***REDACTED***', data)
+        masked = re.sub(r'AIza[0-9A-Za-z-_]{35}', 'AIza***REDACTED***', masked)
         # Mask generic tokens/passwords
         masked = re.sub(r'(api[_-]?key|secret|password|token)\s*[:=]\s*["\']?([^"\'\s]+)["\']?', r'\1=***REDACTED***', masked, flags=re.IGNORECASE)
         return masked

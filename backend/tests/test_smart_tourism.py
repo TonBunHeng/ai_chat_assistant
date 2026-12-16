@@ -133,8 +133,7 @@ def test_confidence_service():
         rag_similarity_score=0.95,
         tool_executed=True,
         tool_success=True,
-        is_matched=True,
-        ai_provider_mode="online"
+        is_matched=True
     )
     assert high_eval["level"] == "high"
     assert high_eval["overall_score"] >= 0.90
@@ -231,8 +230,8 @@ def test_route_shadowing_and_bug_fixes():
     vec2 = embedding_service.encode("Angkor Wat temple Siem Reap")
     assert (vec1 == vec2).all()
 
-def test_online_mode_status():
-    """Verify system health and status endpoints strictly report online active mode."""
+def test_health_and_status_report_claude():
+    """Health and status endpoints report Claude as the only AI provider."""
     from fastapi.testclient import TestClient
     from app.main import app
 
@@ -240,11 +239,9 @@ def test_online_mode_status():
 
     health_resp = client.get("/health")
     assert health_resp.status_code == 200
-    assert health_resp.json()["active_mode"] == "online"
+    assert "claude_available" in health_resp.json()
 
     status_resp = client.get("/api/system/status")
     assert status_resp.status_code == 200
-    assert status_resp.json()["active_mode"] == "online"
-    assert "offline_ollama" not in status_resp.json()["providers"]
-    assert "online_gemini" in status_resp.json()["providers"]
+    assert list(status_resp.json()["providers"]) == ["claude"]
 

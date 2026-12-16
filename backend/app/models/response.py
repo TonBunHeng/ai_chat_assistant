@@ -15,13 +15,12 @@ class ChatResponseData(BaseModel):
     request_id: Optional[str] = None
     session_id: Optional[str] = None
     language: str = "en"
-    mode: str = "online"
-    provider: str = "gemini"
+    provider: str = "anthropic"
     intent: str = "general_qa"
     confidence: float = 0.95
     message: str = ""
     answer: str = ""  # Backwards compatibility alias for React frontend
-    model: Optional[str] = "gemini-flash-latest"
+    model: Optional[str] = None
     data: Optional[Dict[str, Any]] = None
     sources: List[Dict[str, Any]] = []
     timestamp: Optional[str] = None
@@ -42,8 +41,7 @@ class StandardResponse(BaseModel, Generic[T]):
     request_id: Optional[str] = None
     session_id: Optional[str] = None
     language: Optional[str] = "en"
-    mode: Optional[str] = "online"
-    provider: Optional[str] = "gemini"
+    provider: Optional[str] = "anthropic"
     intent: Optional[str] = "general_qa"
     confidence: Optional[float] = 0.95
     message: str = "Operation successful."

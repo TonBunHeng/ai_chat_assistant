@@ -1,25 +1,21 @@
 # AngkorVers AI - Tourism Information Service (Cambodia)
 
-An intelligent AI Tourism Information Service specialized in Cambodia tourism built with **FastAPI**, **RAG (Retrieval-Augmented Generation)**, **Google Gemini (`gemini-3.6-flash`)**, **SQLite**, and **Vue 3 + Vite**.
+An intelligent AI Tourism Information Service specialized in Cambodia tourism built with **FastAPI**, **RAG (Retrieval-Augmented Generation)**, **Anthropic Claude (`claude-opus-5-5`)**, **SQLite**, and **Vue 3 + Vite**.
 
 ---
 
 ## AI Model Details
 
-- **Online Cloud Model**: `gemini-3.6-flash` / `gemini-2.5-flash` (Google Gemini API)
+- **AI Model**: Claude Opus 5.5 (`claude-opus-5-5`) by default, via the Anthropic API; configurable with `CLAUDE_MODEL`
 - **Embedding & Semantic Matching**: RapidFuzz fuzzy scoring and high-dimensional semantic vector search over Cambodia tourism datasets
-- **Architecture**: 100% Online Cloud AI Intelligence with verified Cambodia ground-truth knowledge
+- **Architecture**: Claude answers, grounded in verified Cambodia tourism data
 
 ---
 
 ## Chatbot Operating Modes & Capabilities
 
-### 1. AI Execution Mode
-The system operates in **Pure Online Mode** powered by Google Gemini:
-
-| Mode | Engine / Provider | Description |
-| :--- | :--- | :--- |
-| **Online Mode** | **Google Gemini** (`gemini-3.6-flash`) | Uses cloud AI along with real-time live tools (Weather, Currency, Live Events, OSM Places) and grounded tourism knowledge. |
+### 1. AI Engine
+Every answer comes from **Anthropic Claude** (`claude-opus-5-5` by default), combined with live tools (weather, currency, events, OpenStreetMap places) and the verified tourism dataset.
 
 ### 2. Language Modes
 - **Khmer Mode (ភាសាខ្មែរ)**: Automatic detection of Khmer script with strict 100% Khmer responses (no mixed English prose).
@@ -43,21 +39,21 @@ The system operates in **Pure Online Mode** powered by Google Gemini:
 ## Software & Package Requirements
 
 ### System Prerequisites
-- **Node.js**: v18.0.0 or higher
+- **Node.js**: v20.19 or v22.12+ (required by Vite 8)
 - **Python**: v3.9.0 or higher
-- **Ollama**: Download from [ollama.com](https://ollama.com) or install via Homebrew (`brew install ollama`)
+- **Anthropic API key**: create one in the [Claude Console](https://platform.claude.com/settings/keys) (the account needs credit)
 
 ### Key Python Packages (`backend/requirements.txt`)
 - `fastapi` & `uvicorn[standard]` (REST API Web Framework)
 - `pydantic` & `pydantic-settings` (Data Validation & Environment Management)
 - `python-dotenv` (Environment Variables)
-- `google-genai` & `requests` (Gemini & Ollama HTTP Integration)
+- `anthropic` (official Claude SDK) & `requests` (weather, currency and places APIs)
 - `rapidfuzz` & `numpy` (RAG Vector Search & Semantic Similarity)
-- `pytest` (Automated Test Suite)
+- `pytest` & `httpx` (Automated Test Suite)
 
 ### Key Frontend Packages (`frontend/package.json`)
 - `vue` & `vue-router` (Frontend UI Framework & Routing)
-- `vite` (Frontend Build Tool & Dev Server)
+- `vite` 8 (Frontend Build Tool & Dev Server)
 - `axios` (HTTP API Client)
 - `lucide-vue-next` (Modern Lucide Icons for Vue 3)
 - `tailwindcss` (Utility-first CSS framework)
@@ -68,21 +64,27 @@ The system operates in **Pure Online Mode** powered by Google Gemini:
 
 ### Step 1: Configure Environment Variables
 
-In `backend/.env`:
+Copy the example file and add your Anthropic API key:
+
+```bash
+cp backend/.env.example backend/.env
+```
 
 ```env
-AI_MODE=online
-GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_MODEL=gemini-3.6-flash
-SIMILARITY_THRESHOLD=0.80
-HOST=0.0.0.0
-PORT=8000
-DEBUG=True
+ANTHROPIC_API_KEY=your_anthropic_api_key_here
+# Optional: leave empty for the default (claude-opus-5-5).
+# claude-sonnet-5-5 is cheaper; claude-haiku-5-5 is cheapest and fastest.
+CLAUDE_MODEL=
+CLAUDE_EFFORT=medium
 ```
+
+If Claude declines a request, the API automatically retries it on a fallback model (server-side fallback). If Claude can't be reached, the chat shows a short error message.
+
+For a Vercel deployment, set `ANTHROPIC_API_KEY` (and optionally `CLAUDE_MODEL`) in the backend project's environment variables.
 
 ---
 
-### Step 3: Run Backend Server (FastAPI)
+### Step 2: Run Backend Server (FastAPI)
 
 Open **Terminal 1**:
 
@@ -107,7 +109,7 @@ python3 run.py
 
 ---
 
-### Step 4: Run Frontend Web Application (Vue 3)
+### Step 3: Run Frontend Web Application (Vue 3)
 
 Open **Terminal 2**:
 
@@ -120,6 +122,16 @@ npm install
 
 # Start Vite dev server
 npm run dev
+```
+
+---
+
+### Run the Tests
+
+From the project root, with the backend virtual environment active:
+
+```bash
+python -m pytest
 ```
 
 ---

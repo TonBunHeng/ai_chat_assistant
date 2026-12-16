@@ -2,7 +2,6 @@ import pytest
 from app.services.tourism_service import tourism_service
 from app.services.intent_service import intent_service
 from app.services.memory_service import memory_service
-from app.services.offline.offline_knowledge_service import offline_knowledge_service
 from app.services.rag_service import rag_service
 
 def test_25_provinces_coverage():
@@ -76,13 +75,41 @@ def test_session_rename_and_search():
     # Cleanup
     memory_service.delete_session(test_sid)
 
-def test_offline_safe_math():
-    """Verify offline knowledge service evaluates simple arithmetic expressions safely."""
-    res1 = offline_knowledge_service.synthesize_response("25 * 4")
-    assert "100" in res1
-    
-    res2 = offline_knowledge_service.synthesize_response("120 + 380")
-    assert "500" in res2
+def test_claude_model_setting():
+    """CLAUDE_MODEL from .env wins; empty falls back to the default model."""
+    from app.core.config import Settings, DEFAULT_CLAUDE_MODEL
+    assert Settings(_env_file=None, CLAUDE_MODEL="").effective_model == DEFAULT_CLAUDE_MODEL
+    assert Settings(_env_file=None, CLAUDE_MODEL="claude-sonnet-5-5").effective_model == "claude-sonnet-5-5"
+
+def test_claude_request_shape():
+    """Attachments become Claude image/document blocks; fallbacks are on except for Haiku."""
+    from app.services.claude_service import ClaudeService, FALLBACK_BETA
+    from app.core.config import settings
+    svc = ClaudeService()
+    params = svc._request_params(
+        "What is this temple?", "sys",
+        attachments=[{"type": "image/png", "data": "data:image/png;base64,AAAA"},
+                     {"type": "application/pdf", "data": "BBBB"},
+                     {"type": "text/csv", "data": "CCCC"}],
+    )
+    content = params["messages"][0]["content"]
+    assert content[0] == {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "AAAA"}}
+    assert content[1]["type"] == "document"
+    assert content[-1] == {"type": "text", "text": "What is this temple?"}
+    assert len(content) == 3  # unsupported csv skipped
+    assert "temperature" not in params
+    assert params["fallbacks"] == "default" and params["betas"] == [FALLBACK_BETA]
+    original = settings.CLAUDE_MODEL
+    try:
+        settings.CLAUDE_MODEL = "claude-haiku-5-5"
+        assert "fallbacks" not in svc._request_params("hi", "sys")
+    finally:
+        settings.CLAUDE_MODEL = original
+
+def test_api_keys_are_masked_in_logs():
+    from app.core.security import security_service
+    out = security_service.sanitize_sensitive_data("auth failed for sk-ant-api03-abcDEF_123-xyz")
+    assert "abcDEF" not in out and "sk-ant-***REDACTED***" in out
 
 def test_api_chat_stream_and_sessions():
     """Verify streaming endpoint, session rename, and search over HTTP API."""

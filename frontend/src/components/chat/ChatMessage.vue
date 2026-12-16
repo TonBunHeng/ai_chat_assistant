@@ -4,15 +4,9 @@
     <!-- Message Content Area -->
     <div :class="['max-w-[85%] sm:max-w-[80%] group relative', isUser ? 'flex flex-col items-end' : 'flex flex-col items-start']">
       
-      <!-- Mode Tag Badge for AI -->
+      <!-- AI name label -->
       <div v-if="!isUser && (Boolean(textContent && textContent.trim()) || hasSpecializedCard)" class="flex flex-wrap items-center gap-1.5 mb-1 px-1 text-[11px]">
         <span class="font-bold text-zinc-900 dark:text-zinc-100">AngkorVers AI</span>
-        <span class="text-zinc-400">•</span>
-        <span
-          class="inline-flex items-center gap-1 font-medium px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 text-[10px]"
-        >
-          <Wifi :size="9" /> Online
-        </span>
       </div>
 
       <!-- Message Bubble Container -->
@@ -311,7 +305,7 @@
 import { ref, computed, nextTick, watch, markRaw } from 'vue';
 import {
   Copy, Check, Pencil, MapPin, ThumbsUp, ThumbsDown, RotateCcw,
-  Wifi, Image as ImageIcon, ExternalLink, Sparkles, Compass,
+  Image as ImageIcon, ExternalLink, Sparkles, Compass,
   Landmark, Utensils, Calendar, Palmtree, Coins, Sun,
   Code, Calculator, Languages, Briefcase, Building2, GraduationCap
 } from 'lucide-vue-next';
@@ -347,7 +341,6 @@ const editTextareaRef = ref(null);
 
 const isUser = computed(() => props.message.sender === 'user' || props.message.role === 'user');
 const isKhmer = computed(() => props.language === 'km');
-const mode = computed(() => props.message.mode || 'online');
 const textContent = computed(() => props.message.message || props.message.content || '');
 const hasKhmer = computed(() => isKhmer.value || /[\u1780-\u17FF]/.test(textContent.value));
 

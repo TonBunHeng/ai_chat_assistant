@@ -22,7 +22,6 @@ class StructuredLogger:
         intent: Optional[str] = None,
         language: Optional[str] = None,
         provider: Optional[str] = None,
-        mode: Optional[str] = None,
         latency_ms: Optional[float] = None,
         confidence: Optional[float] = None,
         fallback_used: bool = False,
@@ -40,7 +39,6 @@ class StructuredLogger:
             "intent": intent,
             "language": language,
             "provider": provider,
-            "mode": mode,
             "latency_ms": round(latency_ms, 2) if latency_ms is not None else None,
             "confidence": round(confidence, 4) if confidence is not None else None,
             "fallback_used": fallback_used

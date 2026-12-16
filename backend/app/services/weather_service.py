@@ -141,7 +141,7 @@ class WeatherService:
         fallback_cache = cache_service.get(f"weather_{loc_info['name'].lower()}_3")
         if fallback_cache:
             fallback_cache["is_real_time"] = False
-            fallback_cache["source"] = "Cached Weather Data (Offline)"
+            fallback_cache["source"] = "Cached Weather Data"
             return fallback_cache
 
         # 3. Grounded Seasonal Baseline (Explicitly labeled as Historical Norm)
@@ -169,7 +169,7 @@ class WeatherService:
             )
 
     def _get_seasonal_norms(self, loc_info: Dict[str, Any]) -> Dict[str, Any]:
-        """Grounded baseline seasonal norms when internet is unreachable."""
+        """Seasonal averages, used when the live weather API is unavailable."""
         return {
             "province": loc_info["name"],
             "province_km": loc_info["name_km"],
@@ -194,7 +194,7 @@ class WeatherService:
             "travel_advice_en": "Standard tropical climate. Bring sun protection, hats, and light breathable clothing.",
             "travel_advice_km": "អាកាសធាតុតំបន់ក្តៅសើមធម្មតា។ គួរពាក់មួកការពារកម្ដៅថ្ងៃ និងសម្លៀកបំពាក់ស្រាលៗ។",
             "is_real_time": False,
-            "source": "Historical Cambodia Meteorological Norms (Offline Mode)"
+            "source": "Historical Cambodia Meteorological Norms"
         }
 
 weather_service = WeatherService()
