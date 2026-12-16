@@ -18,7 +18,7 @@
       </div>
 
       <div class="text-right">
-        <span class="text-lg font-black text-[#003E83] dark:text-blue-400">
+        <span class="text-lg font-black text-accent dark:text-blue-400">
           {{ weather.current.temperature_c }}°C
         </span>
         <span class="text-[10px] text-slate-400 block -mt-1">
@@ -48,9 +48,9 @@
       v-if="weather.travel_suitability || weather.travel_advice_en || weather.travel_advice_km"
       class="p-1.5 rounded-lg bg-blue-50/70 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 flex items-start gap-1.5 text-[11px]"
     >
-      <ShieldCheck :size="13" class="text-[#003E83] dark:text-blue-400 shrink-0 mt-0.5" />
+      <ShieldCheck :size="13" class="text-accent dark:text-blue-400 shrink-0 mt-0.5" />
       <p class="text-slate-700 dark:text-slate-300 text-[10px] leading-tight">
-        <strong class="text-[#003E83] dark:text-blue-300">{{ weather.travel_suitability }}:</strong>
+        <strong class="text-accent dark:text-blue-300">{{ weather.travel_suitability }}:</strong>
         {{ isKhmer ? (weather.travel_advice_km || weather.travel_advice_en) : (weather.travel_advice_en || weather.travel_advice_km) }}
       </p>
     </div>

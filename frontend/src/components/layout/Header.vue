@@ -1,71 +1,74 @@
 <template>
-  <header class="h-14 shrink-0 bg-white/95 dark:bg-[#18181b]/95 backdrop-blur-md border-b border-zinc-200 dark:border-zinc-800 sticky top-0 z-30 transition-colors duration-200">
+  <header class="h-14 shrink-0 bg-paper/90 backdrop-blur-md border-b border-line sticky top-0 z-30">
     <div class="h-full w-full px-3 sm:px-4 flex items-center justify-between gap-2">
 
-      <!-- Left Section: Sidebar Toggle, Logo & Brand -->
-      <div class="flex items-center space-x-2 sm:space-x-3 shrink-0 min-w-0">
-        <!-- Sidebar Toggle Button -->
+      <!-- Left: sidebar toggle and wordmark -->
+      <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
         <button
           type="button"
           @click="$emit('toggle-sidebar')"
-          class="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
-          :title="sidebarOpen ? (isKhmer ? 'បិទរបារចំហៀង' : 'Close Sidebar') : (isKhmer ? 'បើករបារចំហៀង' : 'Open Sidebar')"
+          class="w-9 h-9 rounded-lg flex items-center justify-center text-muted hover:text-ink hover:bg-sunken transition-colors cursor-pointer shrink-0"
+          :aria-label="sidebarLabel"
+          :title="sidebarLabel"
         >
           <PanelLeftClose v-if="sidebarOpen" :size="18" />
           <PanelLeftOpen v-else :size="18" />
         </button>
 
-        <!-- AngkorVers AI Logo & Title -->
-        <div class="flex items-center space-x-2 min-w-0">
-          <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700/80 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
-            <img src="/tourism_logo.png" alt="AngkorVers AI" class="w-5 h-5 sm:w-6 sm:h-6 object-contain" />
-          </div>
-
-          <div class="flex items-center space-x-2 min-w-0">
-            <span class="font-bold text-sm sm:text-base tracking-tight text-zinc-900 dark:text-white truncate">
-              AngkorVers AI
-            </span>
-            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 shrink-0">
-              AngkorVers AI
-            </span>
-          </div>
-        </div>
+        <a href="/" class="flex items-center gap-2 min-w-0 rounded-md" @click.prevent="$emit('new-chat')">
+          <img src="/tourism_logo.png" alt="" class="w-8 h-8 object-contain shrink-0 bg-white rounded-md ring-1 ring-line" />
+          <span class="font-display text-[22px] leading-none pt-1 tracking-wide text-accent truncate">
+            AngkorVers
+          </span>
+        </a>
       </div>
 
-      <!-- Right Section: Language, Theme & Settings -->
-      <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
-
-        <!-- Khmer Language Selector -->
-        <button
-          type="button"
-          @click="$emit('toggle-language')"
-          class="h-8 px-2.5 rounded-lg bg-zinc-100 hover:bg-zinc-200/80 dark:bg-zinc-800 dark:hover:bg-zinc-700 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs font-semibold transition-colors cursor-pointer flex items-center space-x-1 shrink-0"
-          :title="isKhmer ? 'ប្តូរទៅភាសាអង់គ្លេស' : 'Switch to Khmer'"
+      <!-- Right: language, theme, settings -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Language: shows which one is active, and switches on click -->
+        <div
+          role="group"
+          :aria-label="isKhmer ? 'ភាសា' : 'Language'"
+          class="h-9 p-0.5 rounded-lg bg-sunken border border-line flex items-center text-[13px] font-semibold"
         >
-          <span>{{ isKhmer ? 'English' : 'ភាសាខ្មែរ' }}</span>
-        </button>
+          <button
+            v-for="opt in languages"
+            :key="opt.code"
+            type="button"
+            @click="language !== opt.code && $emit('toggle-language')"
+            :aria-pressed="language === opt.code"
+            :lang="opt.code"
+            :class="[
+              'h-full px-2.5 rounded-md transition-colors cursor-pointer',
+              language === opt.code
+                ? 'bg-surface text-ink shadow-2xs'
+                : 'text-muted hover:text-ink'
+            ]"
+          >
+            {{ opt.label }}
+          </button>
+        </div>
 
-        <!-- Dark/Light Theme Toggle -->
         <button
           type="button"
           @click="toggleTheme"
-          class="w-8 h-8 rounded-lg flex items-center justify-center bg-zinc-100 hover:bg-zinc-200/80 dark:bg-zinc-800 dark:hover:bg-zinc-700 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 transition-colors cursor-pointer shrink-0"
-          :title="isDarkMode ? 'Light Mode' : 'Dark Mode'"
+          class="w-9 h-9 rounded-lg flex items-center justify-center text-muted hover:text-ink hover:bg-sunken transition-colors cursor-pointer"
+          :aria-label="themeLabel"
+          :title="themeLabel"
         >
-          <Sun v-if="isDarkMode" :size="15" class="text-amber-400" />
-          <Moon v-else :size="15" />
+          <Sun v-if="isDarkMode" :size="17" />
+          <Moon v-else :size="17" />
         </button>
 
-        <!-- Settings Button -->
         <button
           type="button"
           @click="$emit('open-settings')"
-          class="w-8 h-8 rounded-lg flex items-center justify-center bg-zinc-100 hover:bg-zinc-200/80 dark:bg-zinc-800 dark:hover:bg-zinc-700 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 transition-colors cursor-pointer shrink-0"
+          class="hidden sm:flex w-9 h-9 rounded-lg items-center justify-center text-muted hover:text-ink hover:bg-sunken transition-colors cursor-pointer"
+          :aria-label="isKhmer ? 'ការកំណត់' : 'Settings'"
           :title="isKhmer ? 'ការកំណត់' : 'Settings'"
         >
-          <Settings :size="15" />
+          <Settings :size="17" />
         </button>
-
       </div>
     </div>
   </header>
@@ -73,9 +76,7 @@
 
 <script setup>
 import { computed } from 'vue';
-import {
-  PanelLeftOpen, PanelLeftClose, Settings, Sun, Moon
-} from 'lucide-vue-next';
+import { PanelLeftOpen, PanelLeftClose, Settings, Sun, Moon } from 'lucide-vue-next';
 import { useTheme } from '../../composables/useTheme';
 
 const props = defineProps({
@@ -93,5 +94,22 @@ defineEmits(['toggle-sidebar', 'new-chat', 'open-settings', 'toggle-language']);
 
 const { isDarkMode, toggleTheme } = useTheme();
 
+const languages = [
+  { code: 'en', label: 'EN' },
+  { code: 'km', label: 'ខ្មែរ' },
+];
+
 const isKhmer = computed(() => props.language === 'km');
+
+const sidebarLabel = computed(() =>
+  props.sidebarOpen
+    ? (isKhmer.value ? 'បិទបញ្ជីកិច្ចសន្ទនា' : 'Hide chats')
+    : (isKhmer.value ? 'បើកបញ្ជីកិច្ចសន្ទនា' : 'Show chats')
+);
+
+const themeLabel = computed(() =>
+  isDarkMode.value
+    ? (isKhmer.value ? 'ប្តូរទៅពន្លឺភ្លឺ' : 'Switch to light mode')
+    : (isKhmer.value ? 'ប្តូរទៅពន្លឺងងឹត' : 'Switch to dark mode')
+);
 </script>

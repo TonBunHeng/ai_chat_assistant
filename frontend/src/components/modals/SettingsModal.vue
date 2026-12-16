@@ -7,17 +7,17 @@
     >
       <div
         @click.stop
-        class="modal-card bg-[#ffffff] dark:bg-[#18181b] rounded-2xl shadow-2xl border border-slate-200/80 dark:border-[#27272a] w-full max-w-[680px] h-[520px] max-h-[88vh] flex flex-col sm:flex-row overflow-hidden"
+        class="modal-card bg-surface dark:bg-surface rounded-2xl shadow-2xl border border-slate-200/80 dark:border-line w-full max-w-[680px] h-[520px] max-h-[88vh] flex flex-col sm:flex-row overflow-hidden"
       >
         
         <!-- Left Sidebar -->
-        <div class="sm:w-[210px] bg-slate-50/60 dark:bg-[#141416] p-3 sm:p-3.5 border-b sm:border-b-0 sm:border-r border-slate-100 dark:border-[#27272a] flex flex-col shrink-0">
+        <div class="sm:w-[210px] bg-slate-50/60 dark:bg-sunken p-3 sm:p-3.5 border-b sm:border-b-0 sm:border-r border-slate-100 dark:border-line flex flex-col shrink-0">
           
           <!-- Top Left Close Button & Header -->
           <div class="flex items-center justify-between mb-3">
             <button
               @click="onClose"
-              class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#27272a] transition-colors cursor-pointer"
+              class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-sunken transition-colors cursor-pointer"
               title="Close"
             >
               <X :size="18" />
@@ -34,7 +34,7 @@
               type="text"
               v-model="searchQuery"
               :placeholder="isKhmer ? 'ស្វែងរក...' : 'Search settings'"
-              class="w-full pl-8 pr-2.5 py-1.5 bg-white dark:bg-[#1f1f23] border border-slate-200 dark:border-[#27272a] rounded-lg text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-400 dark:focus:ring-slate-600 transition-all"
+              class="w-full pl-8 pr-2.5 py-1.5 bg-white dark:bg-sunken border border-slate-200 dark:border-line rounded-lg text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-400 dark:focus:ring-slate-600 transition-all"
             />
           </div>
 
@@ -47,8 +47,8 @@
               :class="[
                 'flex items-center space-x-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all text-left cursor-pointer shrink-0 sm:w-full',
                 activeTab === tab.id
-                  ? 'bg-slate-200/80 dark:bg-[#27272a] text-slate-900 dark:text-white font-semibold'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1f1f23]'
+                  ? 'bg-slate-200/80 dark:bg-sunken text-slate-900 dark:text-white font-semibold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-sunken'
               ]"
             >
               <span :class="activeTab === tab.id ? 'text-slate-900 dark:text-white' : 'text-slate-400 dark:text-slate-500'">
@@ -60,10 +60,10 @@
         </div>
 
         <!-- Right Content Area -->
-        <div class="flex-1 overflow-y-auto px-5 sm:px-6 py-4 sm:py-5 flex flex-col bg-white dark:bg-[#18181b]">
+        <div class="flex-1 overflow-y-auto px-5 sm:px-6 py-4 sm:py-5 flex flex-col bg-white dark:bg-surface">
           
           <!-- Active Tab Title Header -->
-          <div class="pb-3 mb-1 border-b border-slate-100 dark:border-[#27272a]">
+          <div class="pb-3 mb-1 border-b border-slate-100 dark:border-line">
             <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
               <template v-if="activeTab === 'general'">{{ isKhmer ? 'ទូទៅ (General)' : 'General' }}</template>
               <template v-else-if="activeTab === 'profile'">{{ isKhmer ? 'គណនី (Account)' : 'Account' }}</template>
@@ -73,7 +73,7 @@
           </div>
 
           <!-- Tab 1: General -->
-          <div v-if="activeTab === 'general'" class="flex-1 divide-y divide-slate-100 dark:divide-[#27272a]">
+          <div v-if="activeTab === 'general'" class="flex-1 divide-y divide-line">
             
             <!-- Appearance / Theme -->
             <div class="py-3.5 flex items-center justify-between">
@@ -86,13 +86,13 @@
                 </div>
               </div>
 
-              <div class="flex items-center bg-slate-100 dark:bg-[#27272a] p-0.5 rounded-lg border border-slate-200 dark:border-[#333338]">
+              <div class="flex items-center bg-slate-100 dark:bg-sunken p-0.5 rounded-lg border border-slate-200 dark:border-line">
                 <button
                   @click="toggleThemeIfDark"
                   :class="[
                     'flex items-center space-x-1.5 px-2.5 py-1 rounded-md text-xs transition-all cursor-pointer',
                     !isDarkMode
-                      ? 'bg-white dark:bg-[#18181b] text-slate-900 dark:text-white font-semibold shadow-2xs'
+                      ? 'bg-white dark:bg-surface text-slate-900 dark:text-white font-semibold shadow-2xs'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   ]"
                 >
@@ -104,7 +104,7 @@
                   :class="[
                     'flex items-center space-x-1.5 px-2.5 py-1 rounded-md text-xs transition-all cursor-pointer',
                     isDarkMode
-                      ? 'bg-white dark:bg-[#18181b] text-slate-900 dark:text-white font-semibold shadow-2xs'
+                      ? 'bg-white dark:bg-surface text-slate-900 dark:text-white font-semibold shadow-2xs'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   ]"
                 >
@@ -129,7 +129,7 @@
                 <select
                   :value="language"
                   @change="$emit('update:language', $event.target.value)"
-                  class="appearance-none bg-slate-100 dark:bg-[#27272a] border border-slate-200 dark:border-[#333338] text-slate-900 dark:text-white text-xs font-medium rounded-lg px-3 py-1.5 pr-7 focus:outline-none cursor-pointer"
+                  class="appearance-none bg-slate-100 dark:bg-sunken border border-slate-200 dark:border-line text-slate-900 dark:text-white text-xs font-medium rounded-lg px-3 py-1.5 pr-7 focus:outline-none cursor-pointer"
                 >
                   <option value="en">English (US)</option>
                   <option value="km">ភាសាខ្មែរ (Khmer)</option>
@@ -154,7 +154,7 @@
           </div>
 
           <!-- Tab 2: Profile -->
-          <div v-if="activeTab === 'profile'" class="flex-1 divide-y divide-slate-100 dark:divide-[#27272a]">
+          <div v-if="activeTab === 'profile'" class="flex-1 divide-y divide-line">
             <!-- Display Name -->
             <div class="py-3.5 flex items-center justify-between gap-4">
               <div class="shrink-0">
@@ -171,7 +171,7 @@
                 :value="userProfile.name || ''"
                 @input="updateProfileField('name', $event.target.value)"
                 placeholder="Traveler"
-                class="w-44 sm:w-56 px-3 py-1.5 text-xs bg-slate-100 dark:bg-[#27272a] border border-slate-200 dark:border-[#333338] rounded-lg text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-slate-400"
+                class="w-44 sm:w-56 px-3 py-1.5 text-xs bg-slate-100 dark:bg-sunken border border-slate-200 dark:border-line rounded-lg text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-slate-400"
               />
             </div>
 
@@ -191,7 +191,7 @@
                 :value="userProfile.email || ''"
                 @input="updateProfileField('email', $event.target.value)"
                 placeholder="user@example.com"
-                class="w-44 sm:w-56 px-3 py-1.5 text-xs bg-slate-100 dark:bg-[#27272a] border border-slate-200 dark:border-[#333338] rounded-lg text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-slate-400"
+                class="w-44 sm:w-56 px-3 py-1.5 text-xs bg-slate-100 dark:bg-sunken border border-slate-200 dark:border-line rounded-lg text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-slate-400"
               />
             </div>
 
@@ -211,7 +211,7 @@
           </div>
 
           <!-- Tab 3: Personalization -->
-          <div v-if="activeTab === 'travel'" class="flex-1 divide-y divide-slate-100 dark:divide-[#27272a]">
+          <div v-if="activeTab === 'travel'" class="flex-1 divide-y divide-line">
             
             <!-- Travel Persona -->
             <div class="py-3.5 flex flex-col gap-2">
@@ -234,8 +234,8 @@
                   :class="[
                     'px-3 py-2 rounded-lg text-xs text-left transition-all border cursor-pointer',
                     userProfile.travelStyle === style.id
-                      ? 'bg-slate-100 dark:bg-[#27272a] border-slate-400 dark:border-slate-500 font-semibold text-slate-900 dark:text-white'
-                      : 'border-slate-200 dark:border-[#27272a] text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-[#1f1f23]'
+                      ? 'bg-slate-100 dark:bg-sunken border-slate-400 dark:border-slate-500 font-semibold text-slate-900 dark:text-white'
+                      : 'border-slate-200 dark:border-line text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-sunken'
                   ]"
                 >
                   {{ isKhmer ? style.nameKm : style.nameEn }}
@@ -263,7 +263,7 @@
                     'px-3 py-1.5 rounded-lg text-xs font-medium transition-all border cursor-pointer flex items-center space-x-1.5',
                     (userProfile.preferredDestinations || []).includes(dest.id)
                       ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-transparent shadow-2xs font-semibold'
-                      : 'bg-slate-100 dark:bg-[#27272a] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#333338] hover:bg-slate-200/70'
+                      : 'bg-slate-100 dark:bg-sunken text-slate-700 dark:text-slate-300 border-slate-200 dark:border-line hover:bg-slate-200/70'
                   ]"
                 >
                   <span>{{ isKhmer ? dest.nameKm : dest.nameEn }}</span>
@@ -274,7 +274,7 @@
           </div>
 
           <!-- Tab 4: About -->
-          <div v-if="activeTab === 'about'" class="flex-1 divide-y divide-slate-100 dark:divide-[#27272a]">
+          <div v-if="activeTab === 'about'" class="flex-1 divide-y divide-line">
             <!-- Application -->
             <div class="py-3.5 flex items-center justify-between">
               <div>

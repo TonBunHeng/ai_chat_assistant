@@ -6,7 +6,7 @@
     <!-- Compact Header Bar -->
     <div class="px-3 py-2 bg-gradient-to-r from-blue-500/10 via-transparent to-transparent dark:from-blue-900/20 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
       <div class="flex items-center space-x-1.5 min-w-0">
-        <Sparkles :size="13" class="text-[#003E83] dark:text-blue-400 shrink-0" />
+        <Sparkles :size="13" class="text-accent dark:text-blue-400 shrink-0" />
         <span class="font-bold text-xs text-slate-900 dark:text-white truncate">
           {{ itinerary.title }}
         </span>
@@ -44,7 +44,7 @@
         :class="[
           'px-2.5 py-0.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer shrink-0',
           activeDay === d.day
-            ? 'bg-[#003E83] text-white'
+            ? 'bg-accent text-white'
             : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
         ]"
       >
@@ -56,7 +56,7 @@
     <div class="p-2.5 space-y-1.5">
       <div
         v-if="currentDayData.theme"
-        class="text-[11px] font-semibold text-[#003E83] dark:text-blue-400 flex items-center gap-1 mb-1"
+        class="text-[11px] font-semibold text-accent dark:text-blue-400 flex items-center gap-1 mb-1"
       >
         <Calendar :size="11" />
         <span class="truncate">{{ currentDayData.theme }}</span>

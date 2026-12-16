@@ -2,48 +2,66 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * AngkorVers palette, taken from the logo: Angkor navy, sunrise saffron,
+ * Mekong teal, over a cool paddy-mist paper. Dark mode is night over the
+ * Tonlé Sap: navy-black, not neutral grey.
+ * Values are RGB channels; tailwind.config.js wraps them in rgb().
+ */
 :root {
-  /* Primary & Brand Colors */
-  --color-primary: #003E83;
-  --color-primary-hover: #002e62;
-  --color-brand-blue: #2563eb;
+  --paper: 243 245 244;        /* #F3F5F4 */
+  --surface: 255 255 255;      /* #FFFFFF */
+  --sunken: 233 238 236;       /* #E9EEEC */
+  --line: 214 222 221;         /* #D6DEDD */
+  --ink: 16 35 63;             /* #10233F */
+  --muted: 88 104 122;         /* #58687A */
+  --accent: 21 62 117;         /* #153E75 Angkor navy */
+  --accent-hover: 14 46 90;    /* #0E2E5A */
+  --on-accent: 255 255 255;
+  --saffron: 227 160 47;       /* #E3A02F */
+  --mekong: 13 122 128;        /* #0D7A80 */
+}
 
-  /* Sidebar Borders */
-  --color-sidebar-border: #f3f4f6;
-  --color-sidebar-dark-border: #27272a;
-
-  /* Backgrounds */
-  --color-bg-light: #f8fafc;
-  --color-bg-dark: #18181b;
-
-  /* Text Colors */
-  --color-text-primary-light: #111827;
-  --color-text-primary-dark: #f4f4f5;
+.dark {
+  --paper: 12 20 32;           /* #0C1420 */
+  --surface: 19 30 45;         /* #131E2D */
+  --sunken: 16 26 39;          /* #101A27 */
+  --line: 37 52 72;            /* #253448 */
+  --ink: 228 234 241;          /* #E4EAF1 */
+  --muted: 143 159 178;        /* #8F9FB2 */
+  --accent: 141 180 235;       /* #8DB4EB */
+  --accent-hover: 170 200 241; /* #AAC8F1 */
+  --on-accent: 12 20 32;
+  --saffron: 240 182 80;       /* #F0B650 */
+  --mekong: 92 198 202;        /* #5CC6CA */
 }
 
 html {
-  font-size: 106.25%; /* Scales base root font smoothly (1rem = 17px), enhancing legibility for both English & Khmer */
+  font-size: 106.25%; /* 1rem = 17px: easier reading for both English and Khmer */
 }
 
 @layer base {
   body {
-    font-family: 'Inter', 'Kantumruy Pro', system-ui, -apple-system, sans-serif;
-    background-color: var(--color-bg-light);
-    color: var(--color-text-primary-light);
+    @apply bg-paper text-ink font-sans antialiased;
     line-height: 1.6;
   }
 
-  .dark body {
-    background-color: var(--color-bg-dark);
-    color: var(--color-text-primary-dark);
+  ::selection {
+    background: rgb(var(--saffron) / 0.35);
+    color: rgb(var(--ink));
+  }
+
+  /* Visible keyboard focus everywhere; mouse clicks stay clean. */
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 2px;
+    border-radius: 6px;
   }
 }
 
-/* Khmer & English Unified Typography */
 :lang(km),
 .font-khmer,
 [data-lang="km"] {
-  font-family: 'Kantumruy Pro', 'Inter', system-ui, -apple-system, sans-serif;
   letter-spacing: 0.01em;
 }
 
@@ -60,15 +78,15 @@ html {
   font-size: 12px !important;
 }
 
-/* Pulsing typing animation keyframes */
+/* Thinking dots */
 @keyframes dotPulse {
   0%, 80%, 100% {
-    opacity: 0.3;
+    opacity: 0.25;
     transform: scale(0.8);
   }
   40% {
     opacity: 1;
-    transform: scale(1.1);
+    transform: scale(1);
   }
 }
 
@@ -84,12 +102,35 @@ html {
   animation-delay: -0.16s;
 }
 
-/* Hide scrollbar for webkit */
+/* Thin, quiet scrollbars that still show where you are. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--line)) transparent;
+}
+
 ::-webkit-scrollbar {
-  width: 0px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--color-bg-dark);
-  border-radius: 50px;
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--line));
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

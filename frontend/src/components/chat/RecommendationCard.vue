@@ -1,6 +1,6 @@
 <template>
   <div v-if="recommendations && recommendations.length > 0" class="mt-2.5 space-y-1.5 w-full">
-    <div class="flex items-center space-x-1 text-[11px] font-bold text-[#003E83] dark:text-blue-400 uppercase tracking-wider">
+    <div class="flex items-center space-x-1 text-[11px] font-bold text-accent dark:text-blue-400 uppercase tracking-wider">
       <Sparkles :size="12" />
       <span>{{ isKhmer ? '✨ គោលដៅណែនាំ' : '✨ Recommended Destinations' }}</span>
     </div>
@@ -26,7 +26,7 @@
           </div>
 
           <div class="flex items-center text-[10px] text-slate-500 dark:text-slate-400 mb-1">
-            <MapPin :size="10" class="text-[#003E83] dark:text-blue-400 mr-0.5 shrink-0" />
+            <MapPin :size="10" class="text-accent dark:text-blue-400 mr-0.5 shrink-0" />
             <span class="truncate">{{ rec.province }}</span>
           </div>
 
@@ -45,7 +45,7 @@
             :href="rec.google_maps_url"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-0.5 font-bold text-[#003E83] dark:text-blue-400 hover:underline"
+            class="inline-flex items-center gap-0.5 font-bold text-accent dark:text-blue-400 hover:underline"
           >
             <span>{{ isKhmer ? 'ផែនទី' : 'Maps' }}</span>
             <ExternalLink :size="9" />
