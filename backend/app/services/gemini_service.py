@@ -1,4 +1,5 @@
 import json
+import time
 from typing import Any, Dict, Iterator, List, Optional
 
 import httpx
@@ -16,8 +17,9 @@ INLINE_MEDIA_TYPES = {"application/pdf", "text/plain"}
 # has its own quota and its own load, so it may well answer.
 RETRY_ON_NEXT_MODEL = {"quota_exhausted", "rate_limited", "overloaded", "model_not_found", "timeout", "bad_request"}
 
-# Per-model limit for small structured-output calls such as follow-up suggestions.
-JSON_TIMEOUT_SECONDS = 10.0
+# Total time allowed for a small structured-output call such as follow-up
+# suggestions, across every model it tries. The caller has its own fallback.
+JSON_TIME_BUDGET_SECONDS = 6.0
 
 # finishReason values that mean Gemini withheld the answer.
 BLOCKED_FINISH_REASONS = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION", "IMAGE_SAFETY"}
@@ -154,7 +156,7 @@ class GeminiService:
 
     def _generate_once(self, model: str, body: Dict[str, Any], timeout: Optional[float] = None) -> Dict[str, str]:
         # httpx uses the client's timeout when this is left out.
-        extra = {"timeout": httpx.Timeout(timeout, connect=10.0)} if timeout else {}
+        extra = {"timeout": httpx.Timeout(timeout)} if timeout else {}
         try:
             res = self._get_client().post(f"{API_BASE}/{model}:generateContent", headers=self._headers(), json=body, **extra)
         except httpx.TimeoutException as e:
@@ -286,23 +288,32 @@ class GeminiService:
         schema: Dict[str, Any],
     ) -> Optional[Dict[str, Any]]:
         """Return a dict that matches `schema`, using structured output, or None on failure.
-        Runs on the light model chain so it doesn't spend the main model's quota. These are
-        small side jobs, so a slow model is dropped quickly: at most 3 models, 10 s each."""
-        try:
-            res = self.generate_with_model(
-                prompt,
-                system_instruction,
-                output_schema=schema,
-                models=settings.light_model_chain[:3],
-                max_tokens=1024,
-                timeout=JSON_TIMEOUT_SECONDS,
-            )
-        except GeminiError:
+
+        Runs on the light model chain so it doesn't spend the main model's quota. This is a
+        side job with its own fallback in the caller, so it gets JSON_TIME_BUDGET_SECONDS in
+        total: each model waits only for whatever time is left, then None is returned.
+        """
+        if not self.is_available():
             return None
-        try:
-            return json.loads(res["text"])
-        except json.JSONDecodeError:
-            return None
+        deadline = time.monotonic() + JSON_TIME_BUDGET_SECONDS
+        for model in settings.light_model_chain[:3]:
+            remaining = deadline - time.monotonic()
+            if remaining < 0.5:
+                print("GeminiService: JSON call ran out of time, using caller's fallback.")
+                return None
+            body = self._request_body(model, prompt, system_instruction, None, 1024, schema)
+            try:
+                res = self._generate_once(model, body, timeout=remaining)
+            except GeminiError as e:
+                print(f"GeminiService: JSON {model} -> {e.reason} ({e.status or '-'}): {e.detail[:200]}")
+                if e.reason not in RETRY_ON_NEXT_MODEL:
+                    return None
+                continue
+            try:
+                return json.loads(res["text"])
+            except json.JSONDecodeError:
+                return None
+        return None
 
 
 gemini_service = GeminiService()

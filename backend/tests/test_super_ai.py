@@ -590,22 +590,44 @@ def test_chat_uses_fake_gemini_not_real_api():
     km = client.post("/api/chat/stream", json={"message": "សូមសរសេរកំណាព្យខ្លីអំពីទន្លេមេគង្គ", "language": "km"})
     assert "ចម្លើយសាកល្បង" in km.text
 
-def test_gemini_json_gives_up_on_a_slow_model_quickly(monkeypatch):
-    """Suggestions use a short per-model timeout and move on to the next light model."""
+def test_gemini_json_shares_one_time_budget(monkeypatch):
+    """Suggestions get one total time budget: each model waits only for what's left."""
     import json, httpx
     from app.core.config import settings
     from app.services import gemini_service as gs
     monkeypatch.setattr(settings, "GEMINI_API_KEY", "k")
     monkeypatch.setattr(settings, "GEMINI_LIGHT_MODEL", "slow")
     monkeypatch.setattr(settings, "GEMINI_MODEL", "fast")
+    clock = {"now": 100.0}
+    monkeypatch.setattr(gs.time, "monotonic", lambda: clock["now"])
     seen = []
 
     def handler(req):
         model = req.url.path.split("/")[-1].split(":")[0]
         seen.append((model, req.extensions["timeout"]["read"]))
         if model == "slow":
+            clock["now"] += 4.0  # hangs for 4 of the 6 seconds
             raise httpx.ReadTimeout("timed out", request=req)
         return httpx.Response(200, json=_answer(json.dumps({"topic": "t", "suggestions": ["a"]}), "fast"))
 
     assert _fake_gemini(handler).generate_json("q", "sys", {"type": "object"}) == {"topic": "t", "suggestions": ["a"]}
-    assert seen == [("slow", gs.JSON_TIMEOUT_SECONDS), ("fast", gs.JSON_TIMEOUT_SECONDS)]
+    assert seen == [("slow", gs.JSON_TIME_BUDGET_SECONDS), ("fast", gs.JSON_TIME_BUDGET_SECONDS - 4.0)]
+
+
+def test_gemini_json_stops_when_budget_is_spent(monkeypatch):
+    """Once the budget is gone, no more models are tried and the caller's fallback is used."""
+    import httpx
+    from app.core.config import settings
+    from app.services import gemini_service as gs
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "k")
+    clock = {"now": 0.0}
+    monkeypatch.setattr(gs.time, "monotonic", lambda: clock["now"])
+    calls = []
+
+    def handler(req):
+        calls.append(req)
+        clock["now"] += gs.JSON_TIME_BUDGET_SECONDS  # first model eats the whole budget
+        raise httpx.ReadTimeout("timed out", request=req)
+
+    assert _fake_gemini(handler).generate_json("q", "sys", {"type": "object"}) is None
+    assert len(calls) == 1
