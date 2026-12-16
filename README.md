@@ -1,12 +1,12 @@
 # AngkorVers AI - Tourism Information Service (Cambodia)
 
-An intelligent AI Tourism Information Service specialized in Cambodia tourism built with **FastAPI**, **RAG (Retrieval-Augmented Generation)**, **Anthropic Claude (`claude-opus-5-5`)**, **SQLite**, and **Vue 3 + Vite**.
+An intelligent AI Tourism Information Service specialized in Cambodia tourism built with **FastAPI**, **RAG (Retrieval-Augmented Generation)**, **Anthropic Claude (`claude-sonnet-5-5`)**, **SQLite**, and **Vue 3 + Vite**.
 
 ---
 
 ## AI Model Details
 
-- **AI Model**: Claude Opus 5.5 (`claude-opus-5-5`) by default, via the Anthropic API; configurable with `CLAUDE_MODEL`
+- **AI Model**: Claude Sonnet 5.5 (`claude-sonnet-5-5`) by default, via the Anthropic API; configurable with `CLAUDE_MODEL`
 - **Embedding & Semantic Matching**: RapidFuzz fuzzy scoring and high-dimensional semantic vector search over Cambodia tourism datasets
 - **Architecture**: Claude answers, grounded in verified Cambodia tourism data
 
@@ -15,7 +15,7 @@ An intelligent AI Tourism Information Service specialized in Cambodia tourism bu
 ## Chatbot Operating Modes & Capabilities
 
 ### 1. AI Engine
-Every answer comes from **Anthropic Claude** (`claude-opus-5-5` by default), combined with live tools (weather, currency, events, OpenStreetMap places) and the verified tourism dataset.
+Every answer comes from **Anthropic Claude** (`claude-sonnet-5-5` by default), combined with live tools (weather, currency, events, OpenStreetMap places) and the verified tourism dataset.
 
 ### 2. Language Modes
 - **Khmer Mode (ភាសាខ្មែរ)**: Automatic detection of Khmer script with strict 100% Khmer responses (no mixed English prose).
@@ -72,8 +72,8 @@ cp backend/.env.example backend/.env
 
 ```env
 ANTHROPIC_API_KEY=your_anthropic_api_key_here
-# Optional: leave empty for the default (claude-opus-5-5).
-# claude-sonnet-5-5 is cheaper; claude-haiku-5-5 is cheapest and fastest.
+# Optional: leave empty for the default (claude-sonnet-5-5).
+# claude-opus-5-5 is the most capable (costs more); claude-haiku-5-5 is cheapest and fastest.
 CLAUDE_MODEL=
 CLAUDE_EFFORT=medium
 ```
